@@ -1,8 +1,9 @@
-import test from 'node:test'; import assert from 'node:assert'; import {seedProducts} from '../src/data/products.js';
+import test from 'node:test'; import assert from 'node:assert'; import jwt from 'jsonwebtoken'; import {seedProducts} from '../src/data/products.js';
 import {addFeedback,addReview,productReviews,updateFeedbackStatus} from '../src/controllers/reviewController.js';
 import {adminLogin,demoLogin,isAdminGoogleIdentity,register} from '../src/controllers/authController.js';
 import {createOrder,stats} from '../src/controllers/orderController.js';
 import {recommendPc} from '../src/controllers/recommendationController.js';
+import {requireAdmin} from '../src/middleware/auth.js';
 import {mem} from '../src/utils/store.js';
 test('seed has 20 products with price and slug',()=>{ assert.equal(seedProducts.length,20); assert.ok(seedProducts.every(p=>p.price>0&&p.slug)); });
 test('categories cover shop sections',()=>{ const c=new Set(seedProducts.map(p=>p.category)); for(const x of ['laptop','cctv','router','printer']) assert.ok(c.has(x),x); });
@@ -29,21 +30,59 @@ test('feedback accepts legacy type, starts New, and can be resolved',async()=>{
   assert.equal(invalid.statusCode,400);
   mem.feedback.splice(0,mem.feedback.length,...original);
 });
-test('admin access uses configured credentials and demo admin is blocked in production',async()=>{
-  const priorEmail=process.env.ADMIN_EMAIL,priorPassword=process.env.ADMIN_PASSWORD,priorName=process.env.ADMIN_NAME,priorNodeEnv=process.env.NODE_ENV;
-  process.env.ADMIN_EMAIL='owner@example.com'; process.env.ADMIN_PASSWORD='test-admin-pass'; process.env.ADMIN_NAME='Test Owner'; process.env.NODE_ENV='production';
+test('configured admin credentials work and demo accounts stay limited in production',async()=>{
+  const priorEmail=process.env.ADMIN_EMAIL,priorPassword=process.env.ADMIN_PASSWORD,priorName=process.env.ADMIN_NAME,priorNodeEnv=process.env.NODE_ENV,priorJwtSecret=process.env.JWT_SECRET;
+  process.env.ADMIN_EMAIL='owner@example.com'; process.env.ADMIN_PASSWORD='test-admin-pass'; process.env.ADMIN_NAME='Test Owner'; process.env.NODE_ENV='production'; process.env.JWT_SECRET='test-demo-secret';
   try{
     const invalid=response(); await adminLogin({body:{email:'owner@example.com',password:'wrong'}},invalid);
     assert.equal(invalid.statusCode,401);
     const valid=response(); await adminLogin({body:{email:'owner@example.com',password:'test-admin-pass'}},valid);
     assert.equal(valid.body.user.role,'admin');
     const demo=response(); await demoLogin({body:{email:'admin@techshop.bd'}},demo);
-    assert.equal(demo.statusCode,403);
+    assert.equal(demo.statusCode,200);
+    assert.equal(demo.body.user.role,'demo-admin');
+    assert.equal(demo.body.user.demo,true);
+    assert.equal(jwt.verify(demo.body.token,process.env.JWT_SECRET).demo,true);
+    const customer=response(); await demoLogin({body:{email:'someone-else@example.com'}},customer);
+    assert.equal(customer.body.user.role,'customer');
+    assert.equal(customer.body.user.email,'demo@techshop.bd');
   }finally{
     if(priorEmail===undefined) delete process.env.ADMIN_EMAIL; else process.env.ADMIN_EMAIL=priorEmail;
     if(priorPassword===undefined) delete process.env.ADMIN_PASSWORD; else process.env.ADMIN_PASSWORD=priorPassword;
     if(priorName===undefined) delete process.env.ADMIN_NAME; else process.env.ADMIN_NAME=priorName;
     if(priorNodeEnv===undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV=priorNodeEnv;
+    if(priorJwtSecret===undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET=priorJwtSecret;
+  }
+});
+test('demo identities cannot access admin data or make live changes',async()=>{
+  const forbiddenAdmin=response();
+  requireAdmin({user:{id:'demo-admin',role:'demo-admin',demo:true}},forbiddenAdmin,()=>{});
+  assert.equal(forbiddenAdmin.statusCode,403);
+
+  const beforeOrders=mem.orders.length,beforeReviews=mem.reviews.length;
+  const order=response();
+  await createOrder({body:{items:[{slug:'test',qty:1}],address:'Demo address',phone:'01XXXXXXXXX'},user:{id:'demo-customer',email:'demo@techshop.bd',demo:true}},order);
+  assert.equal(order.statusCode,403);
+  assert.match(order.body.message,/read-only/i);
+
+  const review=response();
+  await addReview({body:{productSlug:'test',rating:5,comment:'Demo review'},user:{id:'demo-customer',email:'demo@techshop.bd',demo:true}},review);
+  assert.equal(review.statusCode,403);
+  assert.equal(mem.orders.length,beforeOrders);
+  assert.equal(mem.reviews.length,beforeReviews);
+});
+test('production demo login requires a configured JWT secret',async()=>{
+  const priorNodeEnv=process.env.NODE_ENV,priorJwtSecret=process.env.JWT_SECRET;
+  process.env.NODE_ENV='production';
+  delete process.env.JWT_SECRET;
+  try{
+    const result=response();
+    await demoLogin({body:{email:'demo@techshop.bd'}},result);
+    assert.equal(result.statusCode,503);
+    assert.match(result.body.message,/JWT_SECRET/);
+  }finally{
+    if(priorNodeEnv===undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV=priorNodeEnv;
+    if(priorJwtSecret===undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET=priorJwtSecret;
   }
 });
 test('registering an admin-like email does not grant admin role',async()=>{
@@ -146,14 +185,17 @@ test('Gemini recommendations use only in-budget catalog products',async()=>{
     if(priorModel===undefined) delete process.env.GEMINI_MODEL; else process.env.GEMINI_MODEL=priorModel;
   }
 });
-test('Gemini recommendation endpoint reports missing API configuration',async()=>{
+test('catalog recommendations work within budget when Gemini is not configured',async()=>{
   const priorKey=process.env.GEMINI_API_KEY;
   delete process.env.GEMINI_API_KEY;
   try{
     const result=response();
     await recommendPc({ip:'test-gemini-missing-key',body:{minBudget:50000,maxBudget:150000,useCase:'gaming'}},result);
-    assert.equal(result.statusCode,503);
-    assert.match(result.body.message,/GEMINI_API_KEY/);
+    assert.equal(result.statusCode,200);
+    assert.equal(result.body.mode,'catalog-preview');
+    assert.ok(result.body.pcBuild.total>=50000&&result.body.pcBuild.total<=150000);
+    assert.ok(result.body.pcBuild.products.some(product=>product.category==='graphics-card'));
+    assert.ok(result.body.laptops.every(({product})=>product.price>=50000&&product.price<=150000));
   }finally{
     if(priorKey===undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY=priorKey;
   }

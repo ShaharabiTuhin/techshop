@@ -35,6 +35,7 @@ export default function PcBuilder(){
       <button className="btn primary big" disabled={loading}>{loading?'Finding options…':'Recommend a PC and laptop'}</button>
     </form>
     {recommendations&&<div className="ai-results" aria-live="polite">
+      {recommendations.mode==='catalog-preview'&&<p className="ai-preview-note" role="status">Gemini is not configured, so these are catalog-based preview picks. Add GEMINI_API_KEY to the backend environment to enable Gemini-generated recommendations.</p>}
       <div className="ai-results-heading"><h3>Recommendations for {recommendations.useCase}</h3><span>{fmt(recommendations.budget.min)}–{fmt(recommendations.budget.max)}</span></div>
       <div className="ai-result-grid">
         <article className="ai-result-card">

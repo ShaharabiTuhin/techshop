@@ -70,10 +70,67 @@ function componentSocket(product){
   return match?.[0].replace(/\s+/g,'').toUpperCase();
 }
 
+function boundedOptions(products,limit=8){
+  const sorted=[...products].sort((a,b)=>a.price-b.price);
+  if(sorted.length<=limit) return sorted;
+  return Array.from({length:limit},(_,index)=>sorted[Math.round(index*(sorted.length-1)/(limit-1))]);
+}
+
+function catalogPreview(catalog,min,max,useCase){
+  const parts=category=>boundedOptions(catalog.filter(product=>product.category===category));
+  const processors=parts('processor');
+  const motherboards=parts('motherboard');
+  const ramOptions=parts('ram');
+  const storageOptions=parts('storage');
+  const graphicsOptions=[null,...parts('graphics-card')];
+  const monitorOptions=[null,...parts('monitor')];
+  const prefersGraphics=['gaming','graphics','video'].includes(useCase);
+  let best=null;
+
+  for(const processor of processors){
+    const socket=componentSocket(processor);
+    if(!socket) continue;
+    for(const motherboard of motherboards){
+      if(componentSocket(motherboard)!==socket) continue;
+      for(const ram of ramOptions){
+        for(const storage of storageOptions){
+          for(const graphics of graphicsOptions){
+            for(const monitor of monitorOptions){
+              const products=[processor,motherboard,ram,storage,...[graphics,monitor].filter(Boolean)];
+              const total=products.reduce((sum,product)=>sum+product.price,0);
+              if(total<min||total>max) continue;
+              const score=total+(monitor?500:0)+(prefersGraphics&&graphics?100_000_000:0)-(!prefersGraphics&&graphics?100_000_000:0);
+              if(!best||score>best.score) best={products,total,score};
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if(!best) return null;
+  const laptops=catalog
+    .filter(product=>product.category==='laptop'&&product.price>=min&&product.price<=max)
+    .sort((a,b)=>b.price-a.price)
+    .slice(0,3)
+    .map(product=>({product,reason:`In-stock catalog option within your budget for ${useCases[useCase]}.`}));
+  const graphicsNote=best.products.some(product=>product.category==='graphics-card')?' A graphics card is included.':'';
+  return {
+    mode:'catalog-preview',
+    budget:{min,max},
+    useCase:useCases[useCase],
+    pcBuild:{
+      products:best.products,
+      total:best.total,
+      reason:`Catalog preview for ${useCases[useCase]}: selected in-stock parts with matching processor and motherboard sockets.${graphicsNote} This is not a Gemini-generated result.`
+    },
+    laptops
+  };
+}
+
 export async function recommendPc(req,res){
   if(rateLimited(req)) return res.status(429).json({message:'Too many recommendation requests. Please wait a minute and try again.'});
   const apiKey=process.env.GEMINI_API_KEY;
-  if(!apiKey) return res.status(503).json({message:'AI recommendations are not configured. Set GEMINI_API_KEY in the backend environment (or Vercel Project Settings) and redeploy.'});
 
   const {minBudget,maxBudget,useCase,details=''}=req.body||{};
   const toBudget=value=>{
@@ -96,6 +153,11 @@ export async function recommendPc(req,res){
   const availableParts=catalog.filter(product=>pcCategories.includes(product.category));
   if(!requiredPcCategories.every(category=>availableParts.some(product=>product.category===category))){
     return res.status(422).json({message:'There are not enough in-stock PC components to build a recommendation right now.'});
+  }
+  if(!apiKey){
+    const preview=catalogPreview(catalog,min,max,useCase);
+    if(!preview) return res.status(422).json({message:'No compatible in-stock PC build fits this budget range. Increase the maximum budget or adjust the range.'});
+    return res.json(preview);
   }
 
   const prompt=`Recommend one desktop PC build and up to three laptop alternatives using only the supplied in-stock catalog.

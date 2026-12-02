@@ -21,13 +21,13 @@ cd ../frontend && npm install && npm run dev  # http://localhost:5173
 The backend reads `backend/.env`; Vite reads `frontend/.env`. The root `.env.example` is a combined reference only. Open http://localhost:5173 — products load from the backend (20 seeded products).
 
 ### Demo login (no setup needed)
-Login page → **Demo Customer Login** or **Demo Admin Login** (admin unlocks /admin in development; demo admin login is disabled when `NODE_ENV=production`).
+Use the Login page's **Use demo customer account** or **Use demo admin account** button. Demo customer sessions can browse the store and see a sample order; demo admin opens a sample dashboard with the public catalog. Both are read-only and cannot place orders, submit reviews, see private customer/order data, or change products. Production demo login requires `JWT_SECRET` to be configured.
 
 ### Configure an admin account
 Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` to enable the dedicated admin login in production. The same verified `ADMIN_EMAIL` can use Google sign-in from the Admin tab. Alternatively, a verified Firebase account with the `admin` custom claim is accepted. Never use demo credentials in production.
 
 ### Enable Gemini PC recommendations
-Create a Gemini API key in Google AI Studio and set `GEMINI_API_KEY` in `backend/.env` (optionally set `GEMINI_MODEL`; the default is `gemini-3.5-flash`). The key stays on the backend; the PC Builder returns recommendations validated against current in-stock catalog products and the entered budget. Restrict the key to the Gemini API.
+Create a Gemini API key in Google AI Studio and set `GEMINI_API_KEY` in `backend/.env` (optionally set `GEMINI_MODEL`; the default is `gemini-3.5-flash`). The key stays on the backend; Gemini recommendations are validated against current in-stock catalog products and the entered budget. Without a key, the PC Builder returns a clearly labeled catalog-based preview when a compatible in-budget build exists. Restrict the key to the Gemini API.
 
 ### Enable Firebase Auth (your own project)
 1. Firebase Console → create project → Authentication → enable Email/Password and Google.
@@ -45,7 +45,7 @@ Set these variables in the Vercel project's Production environment (and Preview 
 - `MONGODB_URI` — MongoDB Atlas connection string; required for persistent users, products, and orders.
 - `JWT_SECRET` — a long, random secret for backend-issued tokens.
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optionally `ADMIN_NAME` — production admin login.
-- `GEMINI_API_KEY` — enables PC and laptop recommendations.
+- `GEMINI_API_KEY` — enables Gemini-generated PC and laptop recommendations; without it, compatible catalog-preview recommendations are used.
 - `VITE_API_URL=/api` and all `VITE_FIREBASE_*` values — frontend build-time settings.
 - `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` — required for the backend to verify Firebase customer tokens.
 

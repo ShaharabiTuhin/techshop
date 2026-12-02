@@ -33,7 +33,8 @@ export default function Login(){
     const returnTo=data.user.role==='customer'?location.state?.from:null;
     const safeReturnTo=typeof returnTo==='string'&&returnTo.startsWith('/')&&!returnTo.startsWith('//')?returnTo:null;
     const state=location.state?.checkout?{checkout:location.state.checkout}:undefined;
-    nav(safeReturnTo||(data.user.role==='admin'?'/admin':'/'),{state});
+    const isAdmin=['admin','demo-admin'].includes(data.user.role);
+    nav(safeReturnTo||(isAdmin?'/admin':'/'),{state});
   }
 
   async function demo(admin=false){

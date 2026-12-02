@@ -81,7 +81,8 @@ test('Vercel API function serves health, catalog, and recommendation routes',asy
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({minBudget:50000,maxBudget:150000,useCase:'office'})
     });
-    assert.equal(recommendationResponse.status,503);
+    assert.equal(recommendationResponse.status,200);
+    assert.equal((await recommendationResponse.json()).mode,'catalog-preview');
 
     const adminGoogleResponse=await fetch(`http://127.0.0.1:${port}/api/auth/admin-google`,{
       method:'POST',

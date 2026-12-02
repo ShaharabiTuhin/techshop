@@ -18,6 +18,7 @@ export async function allReviews(req,res){
 }
 
 export async function addReview(req,res){
+  if(req.user?.demo===true) return res.status(403).json({message:'Demo accounts are read-only. Sign in with a customer account to submit a review.'});
   const {productSlug,productName,rating,comment}=req.body||{};
   const score=Number(rating);
   if(typeof comment!=='string'||!comment.trim()||!Number.isInteger(score)||score<1||score>5){
