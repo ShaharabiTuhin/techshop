@@ -3,6 +3,7 @@ import {useLocation,useNavigate} from 'react-router-dom';
 import {api} from '../services/api';
 import {useShop} from '../context/ShopContext';
 import {firebaseReady,auth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signInWithPopup,GoogleAuthProvider} from '../services/firebase';
+import BrandLogo from '../components/BrandLogo';
 
 function authErrorMessage(error){
   if(error.code==='auth/unauthorized-domain'){
@@ -76,8 +77,8 @@ export default function Login(){
     <main className="auth-page">
       <div className="auth-shell">
         <section className="auth-visual">
-          <div className="brand-mark">TS</div>
-          <span className="eyebrow">TechShop BD</span>
+          <BrandLogo variant="icon" alt="" className="brand-mark-image"/>
+          <BrandLogo variant="light" className="auth-brand-logo"/>
           <h1>{portal==='admin'?'Business control center':'Your smarter tech store'}</h1>
           <p>{portal==='admin'?'Monitor sales, inventory, orders and customer feedback from one premium workspace.':'Discover trusted technology, genuine products and seamless delivery across Bangladesh.'}</p>
           <div className="auth-benefits">

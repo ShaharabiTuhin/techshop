@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {api,fmt} from '../services/api';
 import {useShop} from '../context/ShopContext';
+import BrandLogo from '../components/BrandLogo';
 
 const categories=['laptop','processor','graphics-card','monitor','router','cctv','printer','gadget','office','motherboard','ram','storage'];
 
@@ -62,7 +63,7 @@ export default function Admin(){
   return (
     <main className="admin-page">
       <aside className="admin-sidebar">
-        <div className="admin-brand"><div className="brand-mark">TS</div><div><b>TechShop</b><span>Admin workspace</span></div></div>
+        <div className="admin-brand"><BrandLogo variant="icon" alt="" className="admin-brand-icon"/><div><b>TechShop</b><span>Admin workspace</span></div></div>
         <nav>
           {nav.map(([id,label])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}><span>{id==='overview'?'▦':id==='products'?'▣':id==='orders'?'◫':id==='customers'?'♙':id==='reviews'?'★':'◌'}</span>{label}</button>)}
         </nav>

@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {api} from '../services/api';
+import BrandLogo from '../components/BrandLogo';
 
 export default function Feedback(){
   const [form,setForm]=useState({name:'',email:'',topic:'General',message:''});
@@ -18,7 +19,7 @@ export default function Feedback(){
   }
 
   return <main className="auth-page"><div className="auth-shell">
-    <section className="auth-visual"><div className="brand-mark">TS</div><span className="eyebrow">TechShop BD</span><h1>Your feedback matters</h1><p>Tell us about delivery, product quality, service, or what you would like us to stock.</p></section>
+    <section className="auth-visual"><BrandLogo variant="icon" alt="" className="brand-mark-image"/><BrandLogo variant="light" className="auth-brand-logo"/><h1>Your feedback matters</h1><p>Tell us about delivery, product quality, service, or what you would like us to stock.</p></section>
     <form className="auth-card" onSubmit={submit}><span className="portal-badge">Customer feedback</span><h2>Tell us what you think</h2>
       <label>Your name<input required value={form.name} onChange={event=>setForm({...form,name:event.target.value})}/></label>
       <label>Email address (optional)<input type="email" value={form.email} onChange={event=>setForm({...form,email:event.target.value})}/></label>

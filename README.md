@@ -56,4 +56,5 @@ In Firebase Console, open **Authentication → Settings → Authorized domains**
 backend/src/{config,models,controllers,routes,middleware,utils,data}
 frontend/src/{components,pages,context,services,hooks}
 ```
+The root `Media/` directory contains the TechShop logo variants and is exposed as Vite's public asset directory.
 # techshop

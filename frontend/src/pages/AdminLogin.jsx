@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
 import {api} from '../services/api';
 import {useShop} from '../context/ShopContext';
+import BrandLogo from '../components/BrandLogo';
 
 export default function AdminLogin(){
   const [form,setForm]=useState({email:'',password:''});
@@ -36,7 +37,7 @@ export default function AdminLogin(){
   }
 
   return <main className="auth-page"><div className="auth-shell">
-    <section className="auth-visual"><div className="brand-mark">TS</div><span className="eyebrow">TechShop BD</span><h1>Business control center</h1><p>Sign in with the store administrator account to manage the business.</p></section>
+    <section className="auth-visual"><BrandLogo variant="icon" alt="" className="brand-mark-image"/><BrandLogo variant="light" className="auth-brand-logo"/><h1>Business control center</h1><p>Sign in with the store administrator account to manage the business.</p></section>
     <form className="auth-card" onSubmit={submit}><span className="portal-badge">Administrator</span><h2>Admin Login</h2>
       <label>Email address<input type="email" autoComplete="username" required value={form.email} onChange={event=>setForm({...form,email:event.target.value})}/></label>
       <label>Password<input type="password" autoComplete="current-password" required value={form.password} onChange={event=>setForm({...form,password:event.target.value})}/></label>

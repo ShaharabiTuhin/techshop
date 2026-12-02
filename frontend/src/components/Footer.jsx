@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {api} from '../services/api';
+import BrandLogo from './BrandLogo';
 import './Footer.css';
 
 export default function Footer(){
@@ -24,7 +25,7 @@ export default function Footer(){
   return <footer className="site-footer">
     <div className="footer-content">
       <section className="footer-brand">
-        <Link className="footer-logo" to="/">Tech<span>Shop</span> BD</Link>
+        <Link className="footer-logo" to="/" aria-label="TechShop BD home"><BrandLogo variant="white" className="footer-logo-image"/></Link>
         <p>Trusted technology for work, study and everyday life. Genuine products and delivery across Bangladesh.</p>
         <div className="footer-promises"><span>✓ Genuine products</span><span>✓ Official warranty</span><span>✓ Nationwide delivery</span></div>
       </section>
