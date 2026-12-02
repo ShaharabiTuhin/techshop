@@ -1,4 +1,4 @@
-import jwt from 'jsonwebtoken'; import {firebaseAdmin} from '../config/firebase.js'; import {getTokenSecret} from '../utils/token.js';
+import jwt from 'jsonwebtoken'; import {firebaseAdmin} from '../config/firebase.js'; import {getTokenSecret} from '../utils/token.js'; import {isDemoIdentity} from '../utils/demo.js';
 export async function requireAuth(req,res,next){
   const h=req.headers.authorization||''; const token=h.startsWith('Bearer ')?h.slice(7):null;
   if(!token) return res.status(401).json({message:'Login required'});
@@ -10,4 +10,4 @@ export async function requireAuth(req,res,next){
   if(!secret) return res.status(503).json({message:'Authentication is unavailable because JWT_SECRET is not configured in the backend environment.'});
   try{ req.user=jwt.verify(token,secret); return next(); }catch{ return res.status(401).json({message:'Invalid or expired token'}); }
 }
-export function requireAdmin(req,res,next){ if(req.user?.role!=='admin'||req.user.demo===true) return res.status(403).json({message:'Admin only'}); next(); }
+export function requireAdmin(req,res,next){ if(req.user?.role!=='admin'||isDemoIdentity(req.user)) return res.status(403).json({message:'Admin only'}); next(); }

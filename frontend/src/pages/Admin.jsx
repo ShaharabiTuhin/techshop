@@ -8,7 +8,7 @@ const categories=['laptop','processor','graphics-card','monitor','router','cctv'
 
 export default function Admin(){
   const {user}=useShop();
-  const demoAdmin=user?.role==='demo-admin';
+  const demoAdmin=user?.role==='demo-admin'||user?.id==='demo-admin'||user?._id==='demo-admin';
   const [tab,setTab]=useState('overview');
   const [stats,setStats]=useState(null);
   const [orders,setOrders]=useState([]);
@@ -63,11 +63,15 @@ export default function Admin(){
     load();
   }
 
-  if(!['admin','demo-admin'].includes(user?.role)){
+  if(!['admin','demo-admin'].includes(user?.role)&&!demoAdmin){
     return <main className="admin-denied"><div><span>TS</span><h1>Admin access required</h1><p>Sign in with an admin account to open this dashboard.</p><a className="btn primary" href="/admin/login">Go to admin login</a></div></main>;
   }
 
-  const revenue=stats?.revenue||0;
+  const dashboardStats=demoAdmin?demoStats:stats;
+  const dashboardOrders=demoAdmin?demoOrders:orders;
+  const dashboardReviews=demoAdmin?demoReviews:reviews;
+  const dashboardFeedback=demoAdmin?demoFeedback:feedback;
+  const revenue=dashboardStats?.revenue||0;
   const nav=[['overview','Overview'],['products','Products'],['orders','Orders'],['customers','Customers'],['reviews','Reviews'],['feedback','Feedback']];
 
   return (
@@ -89,12 +93,12 @@ export default function Admin(){
 
         {tab==='overview'&&<>
           <div className="metric-grid">
-            <article><span className="metric-icon blue">৳</span><div><p>Net sales</p><h2>{fmt(revenue)}</h2><small>All recorded orders</small></div></article>
-            <article><span className="metric-icon violet">#</span><div><p>Total orders</p><h2>{stats?.orders||0}</h2><small>{orders.filter(o=>o.status==='Pending').length} pending</small></div></article>
-            <article><span className="metric-icon green">▣</span><div><p>Stock units</p><h2>{stats?.stockUnits||0}</h2><small>{stats?.lowStockProducts?.length??stats?.lowStock??0} low-stock items</small></div></article>
-            <article><span className="metric-icon orange">★</span><div><p>Customer reviews</p><h2>{stats?.reviews||0}</h2><small>{stats?.feedback||0} open feedback</small></div></article>
-            <article><span className="metric-icon blue">৳</span><div><p>Inventory value</p><h2>{fmt(stats?.inventoryValue||0)}</h2><small>Current stock × price</small></div></article>
-            <article><span className="metric-icon violet">♙</span><div><p>Customers</p><h2>{stats?.customers||0}</h2><small>With recorded orders</small></div></article>
+            <article><span className="metric-icon blue">৳</span><div><p>Net sales</p><h2>{fmt(revenue)}</h2><small>{demoAdmin?'Sample dashboard data':'All recorded orders'}</small></div></article>
+            <article><span className="metric-icon violet">#</span><div><p>Total orders</p><h2>{dashboardStats?.orders||0}</h2><small>{dashboardOrders.filter(o=>o.status==='Pending').length} pending</small></div></article>
+            <article><span className="metric-icon green">▣</span><div><p>Stock units</p><h2>{dashboardStats?.stockUnits||0}</h2><small>{dashboardStats?.lowStockProducts?.length??dashboardStats?.lowStock??0} low-stock items</small></div></article>
+            <article><span className="metric-icon orange">★</span><div><p>Customer reviews</p><h2>{dashboardStats?.reviews||0}</h2><small>{dashboardStats?.feedback||0} open feedback</small></div></article>
+            <article><span className="metric-icon blue">৳</span><div><p>Inventory value</p><h2>{fmt(dashboardStats?.inventoryValue||0)}</h2><small>{demoAdmin?'Sample inventory data':'Current stock × price'}</small></div></article>
+            <article><span className="metric-icon violet">♙</span><div><p>Customers</p><h2>{dashboardStats?.customers||0}</h2><small>{demoAdmin?'Sample customer data':'With recorded orders'}</small></div></article>
           </div>
           <div className="admin-grid">
             <section className="glass-panel sales-panel">
@@ -103,22 +107,22 @@ export default function Admin(){
             </section>
             <section className="glass-panel category-panel">
               <div className="panel-head"><div><span>Inventory</span><h3>Category stock</h3></div></div>
-              {(stats?.categories||[]).slice(0,7).map(c=><div className="category-line" key={c.category}><div><b>{c.category}</b><span>{c.stock} units</span></div><div className="progress"><i style={{width:`${Math.min(100,c.stock)}%`}}></i></div></div>)}
+              {(dashboardStats?.categories||[]).slice(0,7).map(c=><div className="category-line" key={c.category}><div><b>{c.category}</b><span>{c.stock} units</span></div><div className="progress"><i style={{width:`${Math.min(100,c.stock)}%`}}></i></div></div>)}
             </section>
           </div>
           <div className="admin-grid">
             <section className="glass-panel">
               <div className="panel-head"><div><span>Sales</span><h3>Top selling products</h3></div></div>
-              {(stats?.topProducts||[]).map(product=><div className="category-line" key={product.name}><div><b>{product.name}</b><span>{product.sold} sold • {fmt(product.revenue)}</span></div></div>)}
-              {!stats?.topProducts?.length&&<p className="empty-state">No product sales recorded yet.</p>}
+              {(dashboardStats?.topProducts||[]).map(product=><div className="category-line" key={product.name}><div><b>{product.name}</b><span>{product.sold} sold • {fmt(product.revenue)}</span></div></div>)}
+              {!dashboardStats?.topProducts?.length&&<p className="empty-state">No product sales recorded yet.</p>}
             </section>
             <section className="glass-panel">
               <div className="panel-head"><div><span>Transactions</span><h3>Orders by status</h3></div></div>
-              {Object.entries(stats?.ordersByStatus||{}).map(([status,count])=><div className="category-line" key={status}><div><b>{status}</b><span>{count} orders</span></div></div>)}
-              {!Object.keys(stats?.ordersByStatus||{}).length&&<p className="empty-state">No orders recorded yet.</p>}
+              {Object.entries(dashboardStats?.ordersByStatus||{}).map(([status,count])=><div className="category-line" key={status}><div><b>{status}</b><span>{count} orders</span></div></div>)}
+              {!Object.keys(dashboardStats?.ordersByStatus||{}).length&&<p className="empty-state">No orders recorded yet.</p>}
             </section>
           </div>
-          <section className="glass-panel"><div className="panel-head"><div><span>Recent activity</span><h3>Latest orders</h3></div></div><OrderTable orders={orders.slice(0,5)} onStatus={setOrderStatus} readOnly={demoAdmin}/></section>
+          <section className="glass-panel"><div className="panel-head"><div><span>Recent activity</span><h3>Latest orders</h3></div></div><OrderTable orders={dashboardOrders.slice(0,5)} onStatus={setOrderStatus} readOnly={demoAdmin}/></section>
         </>}
 
         {tab==='products'&&<>
@@ -145,13 +149,13 @@ export default function Admin(){
           <section className="glass-panel"><div className="panel-head"><div><span>Catalog</span><h3>All products</h3></div></div><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Sold</th><th></th></tr></thead><tbody>{products.map(p=><tr key={p.slug}><td><div className="table-product"><span>{p.name?.[0]}</span><b>{p.name}</b></div></td><td>{p.category}</td><td>{fmt(p.price)}</td><td><span className={p.stock<=5?'stock-low':'stock-good'}>{p.stock} units</span></td><td>{p.sold||0}</td><td>{!demoAdmin&&<button className="icon-button" onClick={()=>remove(p._id||p.id)}>Delete</button>}</td></tr>)}</tbody></table></div></section>
         </>}
 
-        {tab==='orders'&&<section className="glass-panel"><div className="panel-head"><div><span>Transactions</span><h3>Customer orders</h3></div><b>{orders.length} orders</b></div><OrderTable orders={orders} onStatus={setOrderStatus} readOnly={demoAdmin}/></section>}
+        {tab==='orders'&&<section className="glass-panel"><div className="panel-head"><div><span>Transactions</span><h3>Customer orders</h3></div><b>{dashboardOrders.length} orders</b></div><OrderTable orders={dashboardOrders} onStatus={setOrderStatus} readOnly={demoAdmin}/></section>}
 
-        {tab==='customers'&&<section className="glass-panel"><div className="panel-head"><div><span>Audience</span><h3>Customer accounts</h3></div></div>{orders.length?<div className="customer-grid">{[...new Map(orders.map(o=>[o.email,o])).values()].map(o=><article key={o.email}><div className="avatar">{o.email?.[0]?.toUpper?o.email[0].toUpperCase():'C'}</div><div><b>{o.email}</b><span>{o.phone||'No phone'} • {o.items?.length||0} items</span></div></article>)}</div>:<p className="empty-state">No customer orders yet.</p>}</section>}
+        {tab==='customers'&&<section className="glass-panel"><div className="panel-head"><div><span>Audience</span><h3>Customer accounts</h3></div></div>{dashboardOrders.length?<div className="customer-grid">{[...new Map(dashboardOrders.map(o=>[o.email,o])).values()].map(o=><article key={o.email}><div className="avatar">{o.email?.[0]?.toUpper?o.email[0].toUpperCase():'C'}</div><div><b>{o.email}</b><span>{o.phone||'No phone'} • {o.items?.length||0} items</span></div></article>)}</div>:<p className="empty-state">No customer orders yet.</p>}</section>}
 
-        {tab==='reviews'&&<section className="glass-panel"><div className="panel-head"><div><span>Social proof</span><h3>Customer reviews</h3></div><b>{reviews.length} reviews</b></div>{reviews.length?<div className="review-grid">{reviews.map(r=><article key={r._id}><div className="review-top"><div className="avatar">{r.name?.[0]||'C'}</div><div><b>{r.name}</b><span>{r.productName}</span></div><div className="review-stars">{'★'.repeat(r.rating)}<i>{'★'.repeat(5-r.rating)}</i></div></div><p>{r.comment}</p></article>)}</div>:<p className="empty-state">No reviews yet.</p>}</section>}
+        {tab==='reviews'&&<section className="glass-panel"><div className="panel-head"><div><span>Social proof</span><h3>Customer reviews</h3></div><b>{dashboardReviews.length} reviews</b></div>{dashboardReviews.length?<div className="review-grid">{dashboardReviews.map(r=><article key={r._id}><div className="review-top"><div className="avatar">{r.name?.[0]||'C'}</div><div><b>{r.name}</b><span>{r.productName}</span></div><div className="review-stars">{'★'.repeat(r.rating)}<i>{'★'.repeat(5-r.rating)}</i></div></div><p>{r.comment}</p></article>)}</div>:<p className="empty-state">No reviews yet.</p>}</section>}
 
-        {tab==='feedback'&&<section className="glass-panel"><div className="panel-head"><div><span>Inbox</span><h3>Customer feedback</h3></div><b>{feedback.filter(f=>f.status==='New').length} new</b></div>{feedback.length?<div className="feedback-list">{feedback.map(f=><article key={f._id}><div className="avatar">{f.name?.[0]||'G'}</div><div className="feedback-copy"><div><b>{f.name}</b><span>{f.type}</span></div><p>{f.message}</p><small>{f.email}</small></div>{demoAdmin?<span className={`status status-${String(f.status).toLowerCase().replace(' ','-')}`}>{f.status}</span>:<select value={f.status} onChange={e=>setFeedbackStatus(f,e.target.value)}><option>New</option><option>In Review</option><option>Resolved</option></select>}</article>)}</div>:<p className="empty-state">No feedback received.</p>}</section>}
+        {tab==='feedback'&&<section className="glass-panel"><div className="panel-head"><div><span>Inbox</span><h3>Customer feedback</h3></div><b>{dashboardFeedback.filter(f=>f.status==='New').length} new</b></div>{dashboardFeedback.length?<div className="feedback-list">{dashboardFeedback.map(f=><article key={f._id}><div className="avatar">{f.name?.[0]||'G'}</div><div className="feedback-copy"><div><b>{f.name}</b><span>{f.type}</span></div><p>{f.message}</p><small>{f.email}</small></div>{demoAdmin?<span className={`status status-${String(f.status).toLowerCase().replace(' ','-')}`}>{f.status}</span>:<select value={f.status} onChange={e=>setFeedbackStatus(f,e.target.value)}><option>New</option><option>In Review</option><option>Resolved</option></select>}</article>)}</div>:<p className="empty-state">No feedback received.</p>}</section>}
       </section>
     </main>
   );

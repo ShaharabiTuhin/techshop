@@ -89,3 +89,5 @@ button,.btn,input,select,textarea,.auth-tabs,.auth-tabs button,.google-btn,.mobi
 @media(max-width:480px){
   .grid{grid-template-columns:1fr}
 }
+
+body{font-family:"Saira",sans-serif;font-optical-sizing:auto;font-variation-settings:"wdth" 100}

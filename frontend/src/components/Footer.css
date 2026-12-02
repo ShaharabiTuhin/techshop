@@ -1,12 +1,12 @@
 .site-footer{margin-top:42px;padding:48px max(24px,calc((100% - 1240px)/2 + 18px)) 18px;background:linear-gradient(135deg,#0b2852,#10396f 65%,#1250a5);color:#dbe8fb}
 .footer-content{display:grid;grid-template-columns:1.55fr .75fr 1fr;gap:56px;padding-bottom:38px}
-.footer-logo{display:inline-block;color:#fff;font-family:'Manrope',sans-serif;font-size:23px;font-weight:800;letter-spacing:-.04em}
+.footer-logo{display:inline-block;color:#fff;font-family:'Saira',sans-serif;font-size:23px;font-weight:800;letter-spacing:-.04em}
 .footer-logo span{color:#7eb4ff}
 .footer-brand>p{max-width:390px;margin:14px 0 20px;color:#c0d2eb;line-height:1.7;font-size:14px}
 .footer-promises{display:flex;flex-wrap:wrap;gap:8px}
 .footer-promises span{padding:7px 10px;border:1px solid rgba(206,225,249,.18);border-radius:99px;background:rgba(255,255,255,.07);font-size:11px;color:#e3efff}
 .footer-links,.footer-contact{display:flex;flex-direction:column;align-items:flex-start;gap:11px}
-.footer-links h2,.footer-contact h2,.footer-form h2{margin:3px 0 7px;color:#fff;font-family:'Manrope',sans-serif;font-size:15px}
+.footer-links h2,.footer-contact h2,.footer-form h2{margin:3px 0 7px;color:#fff;font-family:'Saira',sans-serif;font-size:15px}
 .footer-links a,.footer-contact a,.footer-feedback{color:#c0d2eb;font-size:13px;transition:color .18s ease}
 .footer-links a:hover,.footer-contact a:hover,.footer-feedback:hover{color:#fff}
 .footer-feedback{padding:0;border:0;background:none;font-weight:500}

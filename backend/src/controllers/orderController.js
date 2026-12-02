@@ -1,6 +1,7 @@
 import Order from '../models/Order.js'; import Product from '../models/Product.js'; import Review from '../models/Review.js'; import Feedback from '../models/Feedback.js'; import {dbConnected} from '../config/db.js'; import {mem} from '../utils/store.js';
+import {isDemoIdentity} from '../utils/demo.js';
 export async function createOrder(req,res){
-  if(req.user?.demo===true) return res.status(403).json({message:'Demo accounts are read-only. Sign in with a customer account to place an order.'});
+  if(isDemoIdentity(req.user)) return res.status(403).json({message:'Demo accounts are read-only. Sign in with a customer account to place an order.'});
   const {items,address,phone,payment='Cash on Delivery'}=req.body||{};
   if(!Array.isArray(items)||!items.length) return res.status(400).json({message:'Cart is empty'});
   if(typeof address!=='string'||!address.trim()||typeof phone!=='string'||!phone.trim()) return res.status(400).json({message:'Delivery address and phone are required'});

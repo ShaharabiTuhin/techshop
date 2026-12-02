@@ -58,15 +58,18 @@ test('demo identities cannot access admin data or make live changes',async()=>{
   const forbiddenAdmin=response();
   requireAdmin({user:{id:'demo-admin',role:'demo-admin',demo:true}},forbiddenAdmin,()=>{});
   assert.equal(forbiddenAdmin.statusCode,403);
+  const legacyDemoAdmin=response();
+  requireAdmin({user:{id:'demo-admin',role:'admin'}},legacyDemoAdmin,()=>{});
+  assert.equal(legacyDemoAdmin.statusCode,403);
 
   const beforeOrders=mem.orders.length,beforeReviews=mem.reviews.length;
   const order=response();
-  await createOrder({body:{items:[{slug:'test',qty:1}],address:'Demo address',phone:'01XXXXXXXXX'},user:{id:'demo-customer',email:'demo@techshop.bd',demo:true}},order);
+  await createOrder({body:{items:[{slug:'test',qty:1}],address:'Demo address',phone:'01XXXXXXXXX'},user:{id:'demo-customer',email:'demo@techshop.bd'}},order);
   assert.equal(order.statusCode,403);
   assert.match(order.body.message,/read-only/i);
 
   const review=response();
-  await addReview({body:{productSlug:'test',rating:5,comment:'Demo review'},user:{id:'demo-customer',email:'demo@techshop.bd',demo:true}},review);
+  await addReview({body:{productSlug:'test',rating:5,comment:'Demo review'},user:{id:'demo-customer',email:'demo@techshop.bd'}},review);
   assert.equal(review.statusCode,403);
   assert.equal(mem.orders.length,beforeOrders);
   assert.equal(mem.reviews.length,beforeReviews);
