@@ -4,6 +4,13 @@ import {api} from '../services/api';
 import {useShop} from '../context/ShopContext';
 import {firebaseReady,auth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signInWithPopup,GoogleAuthProvider} from '../services/firebase';
 
+function authErrorMessage(error){
+  if(error.code==='auth/unauthorized-domain'){
+    return `Firebase does not authorize ${window.location.hostname}. Add this domain in Firebase Console under Authentication → Settings → Authorized domains.`;
+  }
+  return error.message.replace('Firebase: ','');
+}
+
 export default function Login(){
   const [portal,setPortal]=useState('customer');
   const [mode,setMode]=useState('login');
@@ -44,7 +51,7 @@ export default function Login(){
       const path=portal==='admin'?'/auth/admin-login':mode==='login'?'/auth/login':'/auth/register';
       save(await api(path,{method:'POST',body:JSON.stringify(f)}));
     }catch(error){
-      setErr(error.message.replace('Firebase: ',''));
+      setErr(authErrorMessage(error));
     }
   }
 
@@ -55,7 +62,7 @@ export default function Login(){
       localStorage.setItem('ts_token',await cred.user.getIdToken());
       const user={id:cred.user.uid,name:cred.user.displayName,email:cred.user.email,role:'customer'};
       setUser(user);nav('/');
-    }catch(error){setErr(error.message)}
+    }catch(error){setErr(authErrorMessage(error))}
   }
 
   return (

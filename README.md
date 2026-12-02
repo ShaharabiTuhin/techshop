@@ -37,6 +37,19 @@ Create a Gemini API key in Google AI Studio and set `GEMINI_API_KEY` in `backend
 ### Enable real MongoDB
 Install/start MongoDB locally or use MongoDB Atlas, set `MONGODB_URI` in `backend/.env`, restart backend. First start auto-seeds 20 products. Or run `npm run seed` in backend.
 
+## Deploy the full app on Vercel
+The frontend and API are deployed from one Vercel project. In Vercel Project Settings, set **Root Directory** to the repository root (`.`), then redeploy. The root `vercel.json` installs both apps, builds the Vite frontend, routes `/api/*` to the Express function, and sends frontend routes to the SPA.
+
+Set these variables in the Vercel project's Production environment (and Preview if needed):
+- `MONGODB_URI` — MongoDB Atlas connection string; required for persistent users, products, and orders.
+- `JWT_SECRET` — a long, random secret for backend-issued tokens.
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optionally `ADMIN_NAME` — production admin login.
+- `GEMINI_API_KEY` — enables PC and laptop recommendations.
+- `VITE_API_URL=/api` and all `VITE_FIREBASE_*` values — frontend build-time settings.
+- `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` — required for the backend to verify Firebase customer tokens.
+
+In Firebase Console, open **Authentication → Settings → Authorized domains** and add the deployed hostname (for example, `techshop-psi-wine.vercel.app`). Add each preview hostname too if you use Firebase sign-in there. These are Firebase project settings and cannot be changed by this code.
+
 ## Project structure
 ```
 backend/src/{config,models,controllers,routes,middleware,utils,data}

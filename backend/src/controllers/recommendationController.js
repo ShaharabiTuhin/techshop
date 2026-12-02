@@ -73,7 +73,7 @@ function componentSocket(product){
 export async function recommendPc(req,res){
   if(rateLimited(req)) return res.status(429).json({message:'Too many recommendation requests. Please wait a minute and try again.'});
   const apiKey=process.env.GEMINI_API_KEY;
-  if(!apiKey) return res.status(503).json({message:'AI recommendations are not configured. Add GEMINI_API_KEY to backend/.env and restart the API.'});
+  if(!apiKey) return res.status(503).json({message:'AI recommendations are not configured. Set GEMINI_API_KEY in the backend environment (or Vercel Project Settings) and redeploy.'});
 
   const {minBudget,maxBudget,useCase,details=''}=req.body||{};
   const toBudget=value=>{
