@@ -1,10 +1,14 @@
-import {useEffect,useState} from 'react'; import {Link} from 'react-router-dom'; import {api,fmt} from '../services/api'; import {useShop} from '../context/ShopContext'; import './PcBuilder.css';
+import {useEffect,useState} from 'react'; import {Link} from 'react-router-dom'; import {api,fmt} from '../services/api'; import {useShop} from '../context/ShopContext'; import LoadingAnimation from '../components/LoadingAnimation'; import './PcBuilder.css';
 const slots=[['processor','Processor'],['motherboard','Motherboard'],['ram','RAM'],['storage','Storage (SSD)'],['graphics-card','Graphics Card'],['monitor','Monitor']];
 const useCases=[['gaming','Gaming'],['office','Office work'],['student','Student study'],['graphics','Graphic design'],['video','Video editing'],['programming','Programming'],['business','Business / workstation'],['general','General everyday use']];
 export default function PcBuilder(){
-  const [items,setItems]=useState([]); const [catalogError,setCatalogError]=useState(''); const [pick,setPick]=useState({}); const [form,setForm]=useState({minBudget:'',maxBudget:'',useCase:'',details:''});
+  const [items,setItems]=useState([]); const [catalogError,setCatalogError]=useState(''); const [catalogLoading,setCatalogLoading]=useState(true); const [pick,setPick]=useState({}); const [form,setForm]=useState({minBudget:'',maxBudget:'',useCase:'',details:''});
   const [recommendations,setRecommendations]=useState(null); const [recommendationError,setRecommendationError]=useState(''); const [loading,setLoading]=useState(false); const {addCart,notify}=useShop();
-  useEffect(()=>{api('/products').then(d=>{setItems(d.products);setCatalogError('')}).catch(error=>{setItems([]);setCatalogError(error.message)})},[]);
+  useEffect(()=>{
+    let active=true;
+    api('/products').then(d=>{if(active){setItems(d.products);setCatalogError('')}}).catch(error=>{if(active){setItems([]);setCatalogError(error.message)}}).finally(()=>{if(active)setCatalogLoading(false)});
+    return ()=>{active=false};
+  },[]);
   const chosen=slots.map(([s])=>pick[s]).filter(Boolean); const total=chosen.reduce((sum,p)=>sum+p.price,0); const watt=chosen.length*65+150;
   async function getRecommendations(event){
     event.preventDefault(); setLoading(true); setRecommendationError(''); setRecommendations(null);
@@ -56,7 +60,7 @@ export default function PcBuilder(){
       <p className="ai-disclaimer">Recommendations use current in-stock products. Check product specifications and component compatibility before checkout.</p>
     </div>}
   </section>
-  <section className="manual-builder"><h2>Build it yourself</h2><p className="muted">Choose components and see the total price and estimated wattage update live.</p>
+  <section className="manual-builder"><h2>Build it yourself</h2><p className="muted">Choose components and see the total price and estimated wattage update live.</p>{catalogLoading?<LoadingAnimation label="Loading PC components..."/>:
   <div className="builder">{slots.map(([cat,label])=>{ const opts=items.filter(p=>p.category===cat); return <div key={cat} className="buildrow"><b>{label}</b><select value={pick[cat]?.slug||''} onChange={e=>setPick({...pick,[cat]:opts.find(p=>p.slug===e.target.value)})}><option value="">-- Choose {label} --</option>{opts.map(p=><option key={p.slug} value={p.slug}>{p.name} — {fmt(p.price)}</option>)}</select><span>{pick[cat]?fmt(pick[cat].price):'—'}</span></div>})}
-  <div className="buildtotal"><div><b>Total: {fmt(total)}</b><p className="muted">Estimated wattage: ~{watt}W • Recommended PSU: {Math.ceil(watt*1.4/50)*50}W</p></div><button className="btn primary big" disabled={!chosen.length} onClick={()=>{chosen.forEach(addCart); notify('Build added to cart')}}>Add Build to Cart</button></div></div></section></main>;
+  <div className="buildtotal"><div><b>Total: {fmt(total)}</b><p className="muted">Estimated wattage: ~{watt}W • Recommended PSU: {Math.ceil(watt*1.4/50)*50}W</p></div><button className="btn primary big" disabled={!chosen.length} onClick={()=>{chosen.forEach(addCart); notify('Build added to cart')}}>Add Build to Cart</button></div></div>}</section></main>;
 }
