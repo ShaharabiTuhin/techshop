@@ -54,6 +54,10 @@ export default function Footer(){
         <button className="btn primary">Send feedback</button>
       </>}
     </form>}
-    <div className="footer-bottom"><span>© {new Date().getFullYear()} TechShop BD. All rights reserved.</span><span>Made for shoppers across Bangladesh</span></div>
+    <div className="footer-bottom">
+      <span>© {new Date().getFullYear()} TechShop BD. All rights reserved.</span>
+      <span>Made for shoppers across Bangladesh</span>
+      <span className="footer-developer">Developed by <a href="https://github.com/ShaharabiTuhin" target="_blank" rel="noreferrer">@ShaharabiTuhin</a></span>
+    </div>
   </footer>;
 }
