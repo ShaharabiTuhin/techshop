@@ -1,0 +1,100 @@
+import {useState} from 'react';
+import {useNavigate} from 'react-router-dom';
+import {api} from '../services/api';
+import {useShop} from '../context/ShopContext';
+import {firebaseReady,auth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signInWithPopup,GoogleAuthProvider} from '../services/firebase';
+
+export default function Login(){
+  const [portal,setPortal]=useState('customer');
+  const [mode,setMode]=useState('login');
+  const [f,setF]=useState({name:'',email:'',password:''});
+  const [err,setErr]=useState('');
+  const {setUser,notify}=useShop();
+  const nav=useNavigate();
+
+  function save(data){
+    localStorage.setItem('ts_token',data.token);
+    setUser(data.user);
+    notify(`Welcome, ${data.user.name}`);
+    nav(data.user.role==='admin'?'/admin':'/');
+  }
+
+  async function demo(admin=false){
+    try{
+      const data=await api('/auth/demo-login',{method:'POST',body:JSON.stringify({email:admin?'admin@techshop.bd':'demo@techshop.bd'})});
+      save(data);
+    }catch(error){setErr(error.message)}
+  }
+
+  async function submit(e){
+    e.preventDefault();
+    setErr('');
+    try{
+      if(firebaseReady&&portal==='customer'){
+        const fn=mode==='login'?signInWithEmailAndPassword:createUserWithEmailAndPassword;
+        const cred=await fn(auth,f.email,f.password);
+        const token=await cred.user.getIdToken();
+        localStorage.setItem('ts_token',token);
+        const user={id:cred.user.uid,name:cred.user.displayName||f.name||'Customer',email:cred.user.email,role:portal==='admin'?'admin':'customer'};
+        setUser(user);
+        notify(`Welcome, ${user.name}`);
+        nav(portal==='admin'?'/admin':'/');
+        return;
+      }
+      const path=portal==='admin'?'/auth/admin-login':mode==='login'?'/auth/login':'/auth/register';
+      save(await api(path,{method:'POST',body:JSON.stringify(f)}));
+    }catch(error){
+      setErr(error.message.replace('Firebase: ',''));
+    }
+  }
+
+  async function google(){
+    if(!firebaseReady){setErr('Firebase is not configured. Use a demo login to continue.');return;}
+    try{
+      const cred=await signInWithPopup(auth,new GoogleAuthProvider());
+      localStorage.setItem('ts_token',await cred.user.getIdToken());
+      const user={id:cred.user.uid,name:cred.user.displayName,email:cred.user.email,role:'customer'};
+      setUser(user);nav('/');
+    }catch(error){setErr(error.message)}
+  }
+
+  return (
+    <main className="auth-page">
+      <div className="auth-shell">
+        <section className="auth-visual">
+          <div className="brand-mark">TS</div>
+          <span className="eyebrow">TechShop BD</span>
+          <h1>{portal==='admin'?'Business control center':'Your smarter tech store'}</h1>
+          <p>{portal==='admin'?'Monitor sales, inventory, orders and customer feedback from one premium workspace.':'Discover trusted technology, genuine products and seamless delivery across Bangladesh.'}</p>
+          <div className="auth-benefits">
+            <span><b>✓</b> Secure account</span>
+            <span><b>✓</b> Fast checkout</span>
+            <span><b>✓</b> Exclusive offers</span>
+          </div>
+        </section>
+        <form className="auth-card" onSubmit={submit}>
+          <div className="auth-tabs">
+            <button type="button" className={portal==='customer'?'active':''} onClick={()=>setPortal('customer')}>Customer</button>
+            <button type="button" className={portal==='admin'?'active':''} onClick={()=>setPortal('admin')}>Admin</button>
+          </div>
+          <div className="auth-heading">
+            <span className="portal-badge">{portal==='admin'?'Administrator':'Customer portal'}</span>
+            <h2>{mode==='login'?'Welcome back':'Create your account'}</h2>
+            <p>{mode==='login'?`Sign in to ${portal==='admin'?'manage the business':'your shopping account'}`:'Join TechShop BD for a better shopping experience'}</p>
+          </div>
+          {portal==='customer'&&<p className={`auth-status${firebaseReady?' active':''}`} role="status">{firebaseReady?'Firebase Authentication is active':'Firebase Authentication is not configured'}</p>}
+          {mode==='register'&&<label>Full name<input placeholder="Enter your name" required value={f.name} onChange={e=>setF({...f,name:e.target.value})}/></label>}
+          <label>Email address<input placeholder="name@example.com" type="email" required value={f.email} onChange={e=>setF({...f,email:e.target.value})}/></label>
+          <label>Password<input placeholder="Enter your password" type="password" required value={f.password} onChange={e=>setF({...f,password:e.target.value})}/></label>
+          {err&&<p className="alert">{err}</p>}
+          <button className="btn primary full auth-submit">{mode==='login'?'Sign in':'Create account'}</button>
+          {portal==='customer'&&<button type="button" className="google-btn" onClick={google}><span>G</span> Continue with Google</button>}
+          <button type="button" className="demo-login" onClick={()=>demo(portal==='admin')}>
+            Use demo {portal==='admin'?'admin':'customer'} account <span>→</span>
+          </button>
+          {portal==='customer'&&<p className="auth-switch">{mode==='login'?<>New to TechShop BD? <button type="button" onClick={()=>setMode('register')}>Create account</button></>:<>Already registered? <button type="button" onClick={()=>setMode('login')}>Sign in</button></>}</p>}
+        </form>
+      </div>
+    </main>
+  );
+}

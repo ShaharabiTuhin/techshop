@@ -9,17 +9,25 @@ Full-stack shop for Bangladesh: laptops, PC Builder, CCTV, routers, printers, ga
 - **Auth:** Firebase ID token verified by Firebase Admin when configured; otherwise demo JWT / backend register-login works out of the box. **No secrets are hard-coded — everything is in `.env`.**
 
 ## Features
-Home with offers & categories, product search/filter/sort/price-range, product details with EMI + specs, cart, wishlist, compare (max 3), checkout (COD / bKash / Card-EMI), order history, **PC Builder** with live total + wattage/PSU estimate, Admin dashboard (stats, add product, orders), responsive UI.
+Home with offers & categories, product search/filter/sort/price-range, product details with EMI + specs and product reviews, cart, wishlist, compare (max 3), checkout (COD / bKash / Card-EMI), order history, customer feedback, **PC Builder** with manual component selection, Gemini AI recommendations from in-stock products, live total and wattage/PSU estimate, Admin dashboard (sales/inventory stats, products, orders, reviews and feedback), responsive UI.
 
 ## Run on your Mac
 ```bash
-cd techshop-bd/backend && cp .env.example .env && npm install && npm run dev   # http://localhost:5000/api/health
-cd ../frontend && cp .env.example .env && npm install && npm run dev          # http://localhost:5173
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+cd backend && npm install && npm run dev   # http://localhost:5000/api/health
+cd ../frontend && npm install && npm run dev  # http://localhost:5173
 ```
-Open http://localhost:5173 — products load from the backend (20 seeded products).
+The backend reads `backend/.env`; Vite reads `frontend/.env`. The root `.env.example` is a combined reference only. Open http://localhost:5173 — products load from the backend (20 seeded products).
 
 ### Demo login (no setup needed)
-Login page → **Demo Customer Login** or **Demo Admin Login** (admin unlocks /admin).
+Login page → **Demo Customer Login** or **Demo Admin Login** (admin unlocks /admin in development; demo admin login is disabled when `NODE_ENV=production`).
+
+### Configure an admin account
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` to enable the dedicated admin login in production. Alternatively, an existing database user must already have the `admin` role. Never use demo credentials in production.
+
+### Enable Gemini PC recommendations
+Create a Gemini API key in Google AI Studio and set `GEMINI_API_KEY` in `backend/.env` (optionally set `GEMINI_MODEL`; the default is `gemini-3.8-flash`). The key stays on the backend; the PC Builder returns recommendations validated against current in-stock catalog products and the entered budget. Restrict the key to the Gemini API.
 
 ### Enable Firebase Auth (your own project)
 1. Firebase Console → create project → Authentication → enable Email/Password and Google.

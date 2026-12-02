@@ -1,0 +1,17 @@
+import {createContext,useContext,useEffect,useMemo,useState} from 'react';
+const C=createContext(null); export const useShop=()=>useContext(C);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+export function ShopProvider({children}){
+  const [cart,setCart]=useState(()=>load('ts_cart',[])); const [wish,setWish]=useState(()=>load('ts_wish',[]));
+  const [compare,setCompare]=useState(()=>load('ts_compare',[])); const [user,setUser]=useState(()=>load('ts_user',null)); const [toast,setToast]=useState('');
+  useEffect(()=>localStorage.setItem('ts_cart',JSON.stringify(cart)),[cart]); useEffect(()=>localStorage.setItem('ts_wish',JSON.stringify(wish)),[wish]); useEffect(()=>localStorage.setItem('ts_compare',JSON.stringify(compare)),[compare]); useEffect(()=>localStorage.setItem('ts_user',JSON.stringify(user)),[user]);
+  const notify=(m)=>{setToast(m); setTimeout(()=>setToast(''),2400)};
+  const value=useMemo(()=>({cart,wish,compare,user,setUser,toast,notify,
+    addCart:(p)=>{setCart(c=>{const f=c.find(x=>x.slug===p.slug); return f?c.map(x=>x.slug===p.slug?{...x,qty:x.qty+1}:x):[...c,{...p,qty:1}]}); notify('Added to cart')},
+    removeCart:(slug)=>setCart(c=>c.filter(x=>x.slug!==slug)), setQty:(slug,q)=>setCart(c=>c.map(x=>x.slug===slug?{...x,qty:Math.max(1,q)}:x)), clearCart:()=>setCart([]),
+    toggleWish:(p)=>{setWish(w=>w.find(x=>x.slug===p.slug)?w.filter(x=>x.slug!==p.slug):[...w,p]);},
+    toggleCompare:(p)=>{setCompare(c=>c.find(x=>x.slug===p.slug)?c.filter(x=>x.slug!==p.slug):c.length>=3?c:[...c,p]);},
+    cartTotal:cart.reduce((s,x)=>s+x.price*x.qty,0), cartCount:cart.reduce((s,x)=>s+x.qty,0)
+  }),[cart,wish,compare,user,toast]);
+  return <C.Provider value={value}>{children}</C.Provider>;
+}

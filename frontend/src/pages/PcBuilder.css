@@ -1,0 +1,28 @@
+.ai-recommender{margin:28px 0;padding:24px;border:1px solid #dce7f3;border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(239,247,255,.9));box-shadow:0 12px 32px rgba(50,91,140,.07)}
+.ai-heading h2{margin:12px 0 4px;font-family:'Manrope',sans-serif}
+.ai-heading p{margin:0 0 20px}
+.ai-recommendation-form{display:grid;gap:14px}
+.ai-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ai-form-grid label{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:800}
+.ai-form-grid input,.ai-form-grid select,.ai-form-grid textarea{width:100%;padding:11px 12px;border:1px solid #d5e1ee;border-radius:10px;background:#fff;color:var(--ink)}
+.ai-form-grid textarea{resize:vertical}
+.ai-form-grid .ai-details{grid-column:1/-1}
+.ai-recommendation-form>.btn{justify-self:start}
+.ai-results{margin-top:26px}
+.ai-results-heading,.ai-result-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ai-results-heading h3,.ai-result-title h3{margin:8px 0}
+.ai-results-heading>span,.ai-result-title>b{font-weight:900;color:var(--blue-dark)}
+.ai-result-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.ai-result-card{padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.ai-products{display:grid;gap:8px;margin:14px 0}
+.ai-product,.ai-laptop{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:12px;padding:9px;border:1px solid #edf1f6;border-radius:12px}
+.ai-product img,.ai-laptop img{width:64px;height:58px;object-fit:cover;border-radius:8px;background:#f3f6fa}
+.ai-product>div,.ai-laptop>div{display:grid;gap:4px}
+.ai-product small{color:var(--muted);text-transform:capitalize}
+.ai-laptop{align-items:start;margin-top:10px}
+.ai-laptop strong{color:var(--blue-dark)}
+.ai-laptop p{margin:2px 0}
+.ai-disclaimer{margin:14px 0 0;font-size:12px;color:var(--muted)}
+.manual-builder{margin-top:36px}
+.manual-builder h2{font-family:'Manrope',sans-serif}
+@media(max-width:760px){.ai-recommender{padding:16px}.ai-form-grid,.ai-result-grid{grid-template-columns:1fr}.ai-form-grid .ai-details{grid-column:auto}.ai-results-heading,.ai-result-title{align-items:flex-start;flex-direction:column}}

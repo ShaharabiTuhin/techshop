@@ -1,0 +1,11 @@
+import {Link,NavLink,useNavigate} from 'react-router-dom'; import {useState} from 'react'; import {useShop} from '../context/ShopContext';
+const cats=[['laptop','Laptop'],['processor','Processor'],['graphics-card','Graphics Card'],['monitor','Monitor'],['router','Router'],['cctv','CCTV'],['printer','Printer'],['gadget','Gadget'],['office','Office']];
+export default function Header(){
+  const {cartCount,wish,user,setUser}=useShop(); const [q,setQ]=useState(''); const nav=useNavigate();
+  return <><div className="topbar">Hotline: 16793 • EMI Available • Cash on Delivery all over Bangladesh</div>
+  <header className="header"><Link className="logo" to="/">Tech<span>Shop</span> BD</Link>
+    <form className="search" onSubmit={e=>{e.preventDefault(); nav(`/shop?q=${encodeURIComponent(q)}`)}}><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search laptop, CCTV, router, printer..."/><button className="btn primary">Search</button></form>
+    <nav className="hnav"><Link to="/pc-builder">PC Builder</Link><Link to="/wishlist">♡ Wish ({wish.length})</Link><Link to="/cart">Cart ({cartCount})</Link>
+    {user?<><Link to="/orders">My Orders</Link><Link to="/feedback">Feedback</Link>{user.role==='admin'&&<Link to="/admin">Admin</Link>}<button className="linkbtn" onClick={()=>{setUser(null); localStorage.removeItem('ts_token')}}>Logout ({user.name?.split(' ')[0]})</button></>:<><Link to="/feedback">Feedback</Link><Link className="btn" to="/admin/login">Admin Login</Link><Link className="btn primary" to="/login">Customer Login</Link></>}</nav>
+  </header><nav className="cats">{cats.map(([s,l])=><NavLink key={s} to={`/shop?category=${s}`}>{l}</NavLink>)}<NavLink to="/shop">All Products</NavLink></nav></>;
+}

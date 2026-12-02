@@ -1,0 +1,23 @@
+const img=(id)=>`https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=80`;
+export const seedProducts=[
+ ['HP Victus 15 Gaming Laptop Ryzen 5 8645HS RTX 4050','laptop','HP',98500,112000,18,'photo-1603302576837-37561b2e2302','Ryzen 5 • 16GB RAM • 512GB SSD • RTX 4050 • 15.6" 144Hz',true],
+ ['Apple MacBook Air M3 13-inch 256GB','laptop','Apple',138500,148000,9,'photo-1517336714731-489689fd1ca8','Apple M3 • 8GB RAM • 256GB SSD • Retina Display',true],
+ ['Lenovo IdeaPad Slim 3 Core i5 12th Gen','laptop','Lenovo',68500,75000,24,'photo-1496181133206-80ce9b88a853','Core i5 • 16GB RAM • 512GB SSD • 15.6" FHD',false],
+ ['ASUS ROG Strix G16 Gaming Laptop','laptop','ASUS',189500,205000,7,'photo-1593640408182-31c70c8268f5','Core i7 • 16GB • 1TB SSD • RTX 4060',true],
+ ['AMD Ryzen 7 7800X3D Processor','processor','AMD',42500,46000,31,'photo-1555617981-dac3880eac6e','8 Core • 16 Thread • 5.0GHz • AM5',true],
+ ['Intel Core i5-13400F Processor','processor','Intel',22500,24800,42,'photo-1555617981-dac3880eac6e','10 Core • 16 Thread • LGA1700',false],
+ ['MSI RTX 4060 Ventus 8GB Graphics Card','graphics-card','MSI',42500,47000,14,'photo-1591488322849-1b215b0e1e26','8GB GDDR6 • DLSS 3 • Dual Fan',true],
+ ['Samsung 27-inch Odyssey G5 Gaming Monitor','monitor','Samsung',32500,36500,16,'photo-1527443224154-c4a3942d3acf','QHD • 165Hz • 1ms • Curved',true],
+ ['Dell P2422H 24-inch IPS Monitor','monitor','Dell',21500,23500,28,'photo-1585792180666-f7347c490ee2','FHD IPS • HDMI/DP • Height Adjustable',false],
+ ['TP-Link Archer AX73 WiFi 6 Router','router','TP-Link',11500,12900,35,'photo-1606904825846-647eb07f5be2','AX5400 • Dual Band • 6 Antenna',true],
+ ['Hikvision 4-Channel CCTV Package with 4 Cameras','cctv','Hikvision',18500,22000,20,'photo-1557862921-37829c790f19','1080P • DVR • Night Vision • 1TB HDD option',true],
+ ['Dahua IP Camera 4MP Outdoor','cctv','Dahua',6500,7800,48,'photo-1580983218765-f663bec07b37','4MP • PoE • IP67 • Night Vision',false],
+ ['Canon PIXMA G3020 Wireless Printer','printer','Canon',24500,27000,12,'photo-1612815154858-60aa4c59eaa6','Refill Tank • WiFi • Print/Scan/Copy',false],
+ ['Logitech G Pro X Superlight Wireless Mouse','gadget','Logitech',13500,15000,26,'photo-1527814050087-3793815479db','25K DPI • 63g • Lightspeed Wireless',true],
+ ['Anker 737 Power Bank 24000mAh 140W','gadget','Anker',11500,13500,33,'photo-1609091839311-d5365f9ff1c5','140W • USB-C • Smart Display',false],
+ ['ZKTeco K40 Biometric Attendance Machine','office','ZKTeco',9500,11500,19,'photo-1563986768609-322da13575f3','Fingerprint • RFID • TCP/IP • For office/factory',true],
+ ['HP LaserJet Pro M404dn Printer','printer','HP',36500,39500,10,'photo-1612815154858-60aa4c59eaa6','Duplex • Network • 38ppm',false],
+ ['Gigabyte B650 Aorus Elite AX Motherboard','motherboard','Gigabyte',28500,31000,15,'photo-1518770660439-4636190af475','AM5 • DDR5 • WiFi 6E • PCIe 5.0',false],
+ ['Corsair Vengeance 16GB DDR5 6000MHz RAM','ram','Corsair',7800,8900,55,'photo-1541029071515-84cc54f94dc5','DDR5 • 6000MHz • RGB',false],
+ ['Samsung 990 Pro 1TB NVMe SSD','storage','Samsung',14500,16500,38,'photo-1597872200969-2b65d56bd16b','PCIe 4.0 • 7450MB/s • 1TB',true],
+].map(([name,category,brand,price,oldPrice,stock,im,shortDescription,featured],i)=>({slug:name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name,category,brand,price,oldPrice,stock,image:img(im),shortDescription,featured,rating:+(4.3+(i%6)*0.1).toFixed(1),reviews:12+i*7,sold:40+i*13,warranty:'1 Year Official Warranty',emiAvailable:price>10000,specs:{Brand:brand,Category:category,Warranty:'1 Year'}}));

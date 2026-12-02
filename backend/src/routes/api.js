@@ -1,0 +1,18 @@
+import {Router} from 'express';
+import {listProducts,getProduct,createProduct,updateProduct,deleteProduct} from '../controllers/productController.js';
+import {register,login,demoLogin,adminLogin,me} from '../controllers/authController.js';
+import {createOrder,myOrders,allOrders,stats,updateOrderStatus} from '../controllers/orderController.js';
+import {productReviews,allReviews,addReview,addFeedback,allFeedback,updateFeedbackStatus} from '../controllers/reviewController.js';
+import {recommendPc} from '../controllers/recommendationController.js';
+import {requireAuth,requireAdmin} from '../middleware/auth.js';
+const r=Router();
+r.get('/health',(req,res)=>res.json({ok:true,service:'TechShop BD API',time:new Date().toISOString()}));
+r.post('/recommendations/pc',recommendPc);
+r.get('/products',listProducts); r.get('/products/:slug',getProduct);
+r.post('/products',requireAuth,requireAdmin,createProduct); r.patch('/products/:id',requireAuth,requireAdmin,updateProduct); r.delete('/products/:id',requireAuth,requireAdmin,deleteProduct);
+r.post('/auth/register',register); r.post('/auth/login',login); r.post('/auth/demo-login',demoLogin); r.post('/auth/admin-login',adminLogin); r.get('/auth/me',requireAuth,me);
+r.post('/orders',requireAuth,createOrder); r.get('/orders/my',requireAuth,myOrders); r.get('/orders',requireAuth,requireAdmin,allOrders); r.patch('/orders/:id/status',requireAuth,requireAdmin,updateOrderStatus);
+r.get('/products/:slug/reviews',productReviews); r.post('/reviews',requireAuth,addReview); r.get('/reviews',allReviews); r.get('/admin/reviews',requireAuth,requireAdmin,allReviews);
+r.post('/feedback',addFeedback); r.get('/feedback',requireAuth,requireAdmin,allFeedback); r.get('/admin/feedback',requireAuth,requireAdmin,allFeedback); r.patch('/feedback/:id/status',requireAuth,requireAdmin,updateFeedbackStatus);
+r.get('/admin/stats',requireAuth,requireAdmin,stats);
+export default r;
