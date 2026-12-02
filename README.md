@@ -9,7 +9,7 @@ Full-stack shop for Bangladesh: laptops, PC Builder, CCTV, routers, printers, ga
 - **Auth:** Firebase ID token verified by Firebase Admin when configured; otherwise demo JWT / backend register-login works out of the box. **No secrets are hard-coded — everything is in `.env`.**
 
 ## Features
-Home with offers & categories, product search/filter/sort/price-range, product details with EMI + specs and product reviews, cart, wishlist, compare (max 3), checkout (COD / bKash / Card-EMI), order history, customer feedback, **PC Builder** with manual component selection, Gemini AI recommendations from in-stock products, live total and wattage/PSU estimate, Admin dashboard (sales/inventory stats, products, orders, reviews and feedback), responsive UI.
+Home with offers & categories, product search/filter/sort/price-range, product details with EMI + specs and product reviews, cart, wishlist, compare (max 3), checkout with Cash on Delivery and clearly marked coming-soon bKash/MFS/card options, order history, customer feedback, **PC Builder** with manual component selection, Gemini AI recommendations from in-stock products, live total and wattage/PSU estimate, Admin dashboard (sales/inventory stats, products, orders, reviews and feedback), responsive UI.
 
 ## Run on your Mac
 ```bash
@@ -24,15 +24,16 @@ The backend reads `backend/.env`; Vite reads `frontend/.env`. The root `.env.exa
 Login page → **Demo Customer Login** or **Demo Admin Login** (admin unlocks /admin in development; demo admin login is disabled when `NODE_ENV=production`).
 
 ### Configure an admin account
-Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` to enable the dedicated admin login in production. Alternatively, an existing database user must already have the `admin` role. Never use demo credentials in production.
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` to enable the dedicated admin login in production. The same verified `ADMIN_EMAIL` can use Google sign-in from the Admin tab. Alternatively, a verified Firebase account with the `admin` custom claim is accepted. Never use demo credentials in production.
 
 ### Enable Gemini PC recommendations
-Create a Gemini API key in Google AI Studio and set `GEMINI_API_KEY` in `backend/.env` (optionally set `GEMINI_MODEL`; the default is `gemini-3.8-flash`). The key stays on the backend; the PC Builder returns recommendations validated against current in-stock catalog products and the entered budget. Restrict the key to the Gemini API.
+Create a Gemini API key in Google AI Studio and set `GEMINI_API_KEY` in `backend/.env` (optionally set `GEMINI_MODEL`; the default is `gemini-3.5-flash`). The key stays on the backend; the PC Builder returns recommendations validated against current in-stock catalog products and the entered budget. Restrict the key to the Gemini API.
 
 ### Enable Firebase Auth (your own project)
 1. Firebase Console → create project → Authentication → enable Email/Password and Google.
 2. Project settings → copy web config into `frontend/.env` as `VITE_FIREBASE_*`.
-3. (Optional, for server verification) Generate a service-account key and put `FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY` in `backend/.env`. Never share/commit real keys publicly.
+3. Generate a service-account key and put `FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY` in the backend environment for customer token verification and admin Google sign-in. Set a strong `JWT_SECRET` too. Never share/commit real keys publicly or put the service-account key in the frontend.
+4. Add the local hostname (`localhost`, and `127.0.0.1` if you use it) and deployed hostname to Firebase Console → Authentication → Settings → Authorized domains.
 
 ### Enable real MongoDB
 Install/start MongoDB locally or use MongoDB Atlas, set `MONGODB_URI` in `backend/.env`, restart backend. First start auto-seeds 20 products. Or run `npm run seed` in backend.

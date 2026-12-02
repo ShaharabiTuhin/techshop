@@ -25,13 +25,25 @@ test('Vercel API function serves health, catalog, and recommendation routes',asy
   const {port}=server.address();
 
   try{
+    const preflightResponse=await fetch(`http://127.0.0.1:${port}/api/auth/firebase-login`,{
+      method:'OPTIONS',
+      headers:{
+        Origin:'http://127.0.0.1:5173',
+        'Access-Control-Request-Method':'POST',
+        'Access-Control-Request-Headers':'content-type'
+      }
+    });
+    assert.equal(preflightResponse.status,204);
+    assert.equal(preflightResponse.headers.get('access-control-allow-origin'),'http://127.0.0.1:5173');
+
     const healthResponse=await fetch(`http://127.0.0.1:${port}/api/health`);
     assert.equal(healthResponse.status,200);
     assert.equal((await healthResponse.json()).ok,true);
 
     const productsResponse=await fetch(`http://127.0.0.1:${port}/api/products`);
     assert.equal(productsResponse.status,200);
-    assert.equal((await productsResponse.json()).count,20);
+    const catalog=await productsResponse.json();
+    assert.equal(catalog.count,20);
 
     const registrationResponse=await fetch(`http://127.0.0.1:${port}/api/auth/register`,{
       method:'POST',
@@ -46,7 +58,23 @@ test('Vercel API function serves health, catalog, and recommendation routes',asy
       body:JSON.stringify({email:'vercel-test@example.com',password:'test-password'})
     });
     assert.equal(loginResponse.status,200);
-    assert.ok((await loginResponse.json()).token);
+    const session=await loginResponse.json();
+    assert.ok(session.token);
+
+    const firebaseLoginResponse=await fetch(`http://127.0.0.1:${port}/api/auth/firebase-login`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({idToken:'test-token'})
+    });
+    assert.equal(firebaseLoginResponse.status,503);
+    assert.match((await firebaseLoginResponse.json()).message,/Firebase Admin credentials/);
+
+    const orderResponse=await fetch(`http://127.0.0.1:${port}/api/orders`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.token}`},
+      body:JSON.stringify({items:[{...catalog.products[0],qty:1}],total:catalog.products[0].price+120,address:'Test delivery address',phone:'0123456789',payment:'Cash on Delivery'})
+    });
+    assert.equal(orderResponse.status,201);
 
     const recommendationResponse=await fetch(`http://127.0.0.1:${port}/api/recommendations/pc`,{
       method:'POST',
@@ -54,6 +82,13 @@ test('Vercel API function serves health, catalog, and recommendation routes',asy
       body:JSON.stringify({minBudget:50000,maxBudget:150000,useCase:'office'})
     });
     assert.equal(recommendationResponse.status,503);
+
+    const adminGoogleResponse=await fetch(`http://127.0.0.1:${port}/api/auth/admin-google`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({idToken:'test-token'})
+    });
+    assert.equal(adminGoogleResponse.status,503);
   }finally{
     await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
   }

@@ -1,4 +1,4 @@
-const defaultBase=import.meta.env.DEV?'http://localhost:5000/api':'/api';
+const defaultBase='/api';
 const BASE=(import.meta.env.VITE_API_URL||defaultBase).replace(/\/+$/,'');
 export async function api(path,opts={}){
   const token=localStorage.getItem('ts_token');

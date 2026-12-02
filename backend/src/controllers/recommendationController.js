@@ -82,8 +82,8 @@ export async function recommendPc(req,res){
     return Number(value);
   };
   const min=toBudget(minBudget),max=toBudget(maxBudget);
-  if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||min<0||max<=0||min>max||max>10_000_000){
-    return res.status(400).json({message:'Enter a valid budget range in BDT (maximum budget must be greater than zero and at most ৳10,000,000).'});
+  if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||min<0||max<=min||max>10_000_000){
+    return res.status(400).json({message:'Enter a valid budget range in BDT. Maximum budget must be greater than minimum budget and at most ৳10,000,000.'});
   }
   if(!Object.hasOwn(useCases,useCase)) return res.status(400).json({message:'Choose a valid primary use for the computer.'});
   if(typeof details!=='string'||details.length>500) return res.status(400).json({message:'Additional requirements must be 500 characters or fewer.'});
@@ -115,7 +115,7 @@ ${JSON.stringify(catalog)}`;
 
   let response;
   try{
-    response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(process.env.GEMINI_MODEL||'gemini-3.8-flash')}:generateContent`,{
+    response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(process.env.GEMINI_MODEL||'gemini-3.5-flash')}:generateContent`,{
       method:'POST',
       headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
       signal:AbortSignal.timeout(20_000),

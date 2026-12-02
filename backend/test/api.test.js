@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert'; import {seedProducts} from '../src/data/products.js';
 import {addFeedback,addReview,productReviews,updateFeedbackStatus} from '../src/controllers/reviewController.js';
-import {adminLogin,demoLogin,register} from '../src/controllers/authController.js';
-import {stats} from '../src/controllers/orderController.js';
+import {adminLogin,demoLogin,isAdminGoogleIdentity,register} from '../src/controllers/authController.js';
+import {createOrder,stats} from '../src/controllers/orderController.js';
 import {recommendPc} from '../src/controllers/recommendationController.js';
 import {mem} from '../src/utils/store.js';
 test('seed has 20 products with price and slug',()=>{ assert.equal(seedProducts.length,20); assert.ok(seedProducts.every(p=>p.price>0&&p.slug)); });
@@ -57,6 +57,40 @@ test('registering an admin-like email does not grant admin role',async()=>{
     mem.users.splice(0,mem.users.length,...original);
   }
 });
+test('admin Google sign-in requires a verified allowlisted email or Firebase admin claim',()=>{
+  assert.equal(isAdminGoogleIdentity({email:'OWNER@example.com',email_verified:true},'owner@example.com'),true);
+  assert.equal(isAdminGoogleIdentity({email:'other@example.com',email_verified:true},'owner@example.com'),false);
+  assert.equal(isAdminGoogleIdentity({email:'owner@example.com',email_verified:false},'owner@example.com'),false);
+  assert.equal(isAdminGoogleIdentity({email:'claimed@example.com',email_verified:true,admin:true},''),true);
+});
+test('orders require delivery details and reject unavailable online payments',async()=>{
+  const missingDetails=response();
+  await createOrder({body:{items:[{slug:'test',qty:1}],payment:'Cash on Delivery'},user:{id:'test-user',email:'test@example.com'}},missingDetails);
+  assert.equal(missingDetails.statusCode,400);
+  const onlinePayment=response();
+  await createOrder({body:{items:[{slug:'test',qty:1}],address:'Test address',phone:'0123456789',payment:'bKash'},user:{id:'test-user',email:'test@example.com'}},onlinePayment);
+  assert.equal(onlinePayment.statusCode,409);
+  assert.match(onlinePayment.body.message,/coming soon/i);
+});
+test('orders use catalog prices and reject invalid quantities',async()=>{
+  const product=mem.products.find(item=>item.stock>0);
+  const originalStock=product.stock;
+  const originalOrders=[...mem.orders];
+  try{
+    const invalid=response();
+    await createOrder({body:{items:[{slug:product.slug,qty:0}],address:'Test address',phone:'0123456789'},user:{id:'test-user',email:'test@example.com'}},invalid);
+    assert.equal(invalid.statusCode,400);
+    const result=response();
+    await createOrder({body:{items:[{slug:product.slug,qty:1,price:1}],total:1,address:'Test address',phone:'0123456789'},user:{id:'test-user',email:'test@example.com'}},result);
+    assert.equal(result.statusCode,201);
+    assert.equal(result.body.items[0].price,product.price);
+    assert.equal(result.body.total,product.price+(product.price>50000?0:120));
+    assert.equal(product.stock,originalStock-1);
+  }finally{
+    product.stock=originalStock;
+    mem.orders.splice(0,mem.orders.length,...originalOrders);
+  }
+});
 test('admin stats include both legacy and enhanced dashboard fields',async()=>{
   const result=response();
   await stats({},result);
@@ -82,7 +116,7 @@ test('Gemini recommendations use only in-budget catalog products',async()=>{
   process.env.GEMINI_API_KEY='test-key';
   delete process.env.GEMINI_MODEL;
   globalThis.fetch=async(url,options)=>{
-    assert.match(url,/gemini-3\.8-flash:generateContent$/);
+    assert.match(url,/gemini-3\.5-flash:generateContent$/);
     assert.equal(options.headers['x-goog-api-key'],'test-key');
     const text=JSON.stringify(generated);
     return {ok:true,json:async()=>({candidates:[{content:{parts:[{text}]}}]})};
@@ -94,6 +128,10 @@ test('Gemini recommendations use only in-budget catalog products',async()=>{
     assert.equal(result.body.pcBuild.products.length,5);
     assert.ok(result.body.pcBuild.total<=150000);
     assert.equal(result.body.laptops[0].product.slug,laptop.slug);
+    const equalBudget=response();
+    await recommendPc({ip:'test-equal-budget',body:{minBudget:50000,maxBudget:50000,useCase:'gaming'}},equalBudget);
+    assert.equal(equalBudget.statusCode,400);
+    assert.match(equalBudget.body.message,/greater than minimum budget/i);
     generated={...generated,pcBuildSlugs:[seedProducts.find(product=>product.name.startsWith('Intel Core i5')).slug,...generated.pcBuildSlugs.slice(1)]};
     const incompatible=response();
     await recommendPc({ip:'test-gemini-success',body:{minBudget:50000,maxBudget:150000,useCase:'gaming'}},incompatible);

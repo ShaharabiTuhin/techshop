@@ -1,14 +1,19 @@
 import {useState} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useLocation,useNavigate} from 'react-router-dom';
 import {api} from '../services/api';
 import {useShop} from '../context/ShopContext';
 import {firebaseReady,auth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signInWithPopup,GoogleAuthProvider} from '../services/firebase';
 
 function authErrorMessage(error){
   if(error.code==='auth/unauthorized-domain'){
-    return `Firebase does not authorize ${window.location.hostname}. Add this domain in Firebase Console under Authentication → Settings → Authorized domains.`;
+    return `Firebase does not authorize ${window.location.hostname}. Add this hostname in Firebase Console → Authentication → Settings → Authorized domains, or open the site using localhost.`;
   }
   return error.message.replace('Firebase: ','');
+}
+
+async function firebaseSession(credential,name=''){
+  const idToken=await credential.user.getIdToken();
+  return api('/auth/firebase-login',{method:'POST',body:JSON.stringify({idToken,name})});
 }
 
 export default function Login(){
@@ -17,13 +22,17 @@ export default function Login(){
   const [f,setF]=useState({name:'',email:'',password:''});
   const [err,setErr]=useState('');
   const {setUser,notify}=useShop();
+  const location=useLocation();
   const nav=useNavigate();
 
   function save(data){
     localStorage.setItem('ts_token',data.token);
     setUser(data.user);
     notify(`Welcome, ${data.user.name}`);
-    nav(data.user.role==='admin'?'/admin':'/');
+    const returnTo=data.user.role==='customer'?location.state?.from:null;
+    const safeReturnTo=typeof returnTo==='string'&&returnTo.startsWith('/')&&!returnTo.startsWith('//')?returnTo:null;
+    const state=location.state?.checkout?{checkout:location.state.checkout}:undefined;
+    nav(safeReturnTo||(data.user.role==='admin'?'/admin':'/'),{state});
   }
 
   async function demo(admin=false){
@@ -40,12 +49,7 @@ export default function Login(){
       if(firebaseReady&&portal==='customer'){
         const fn=mode==='login'?signInWithEmailAndPassword:createUserWithEmailAndPassword;
         const cred=await fn(auth,f.email,f.password);
-        const token=await cred.user.getIdToken();
-        localStorage.setItem('ts_token',token);
-        const user={id:cred.user.uid,name:cred.user.displayName||f.name||'Customer',email:cred.user.email,role:portal==='admin'?'admin':'customer'};
-        setUser(user);
-        notify(`Welcome, ${user.name}`);
-        nav(portal==='admin'?'/admin':'/');
+        save(await firebaseSession(cred,mode==='register'?f.name:''));
         return;
       }
       const path=portal==='admin'?'/auth/admin-login':mode==='login'?'/auth/login':'/auth/register';
@@ -59,9 +63,12 @@ export default function Login(){
     if(!firebaseReady){setErr('Firebase is not configured. Use a demo login to continue.');return;}
     try{
       const cred=await signInWithPopup(auth,new GoogleAuthProvider());
-      localStorage.setItem('ts_token',await cred.user.getIdToken());
-      const user={id:cred.user.uid,name:cred.user.displayName,email:cred.user.email,role:'customer'};
-      setUser(user);nav('/');
+      if(portal==='admin'){
+        const idToken=await cred.user.getIdToken();
+        save(await api('/auth/admin-google',{method:'POST',body:JSON.stringify({idToken})}));
+        return;
+      }
+      save(await firebaseSession(cred,cred.user.displayName||''));
     }catch(error){setErr(authErrorMessage(error))}
   }
 
@@ -95,7 +102,7 @@ export default function Login(){
           <label>Password<input placeholder="Enter your password" type="password" required value={f.password} onChange={e=>setF({...f,password:e.target.value})}/></label>
           {err&&<p className="alert">{err}</p>}
           <button className="btn primary full auth-submit">{mode==='login'?'Sign in':'Create account'}</button>
-          {portal==='customer'&&<button type="button" className="google-btn" onClick={google}><span>G</span> Continue with Google</button>}
+          <button type="button" className="google-btn" onClick={google}><span>G</span> Continue with Google{portal==='admin'?' as admin':''}</button>
           <button type="button" className="demo-login" onClick={()=>demo(portal==='admin')}>
             Use demo {portal==='admin'?'admin':'customer'} account <span>→</span>
           </button>

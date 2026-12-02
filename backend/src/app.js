@@ -28,7 +28,15 @@ export async function initializeBackend(){
 }
 
 app.set('trust proxy',1);
-app.use(cors({origin:process.env.CLIENT_URL||'http://localhost:5173',credentials:true}));
+const allowedOrigins=new Set((process.env.CLIENT_URL||'http://localhost:5173').split(',').map(origin=>origin.trim()).filter(Boolean));
+if(process.env.NODE_ENV!=='production'){
+  allowedOrigins.add('http://localhost:5173');
+  allowedOrigins.add('http://127.0.0.1:5173');
+}
+app.use(cors({
+  origin:(origin,callback)=>callback(null,!origin||allowedOrigins.has(origin)),
+  credentials:true
+}));
 app.use(express.json({limit:'2mb'}));
 app.use(async(req,res,next)=>{
   try{

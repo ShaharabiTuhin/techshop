@@ -1,13 +1,41 @@
 import Order from '../models/Order.js'; import Product from '../models/Product.js'; import Review from '../models/Review.js'; import Feedback from '../models/Feedback.js'; import {dbConnected} from '../config/db.js'; import {mem} from '../utils/store.js';
 export async function createOrder(req,res){
-  const {items,total,address,phone,payment}=req.body; if(!items?.length) return res.status(400).json({message:'Cart is empty'});
+  const {items,address,phone,payment='Cash on Delivery'}=req.body||{};
+  if(!Array.isArray(items)||!items.length) return res.status(400).json({message:'Cart is empty'});
+  if(typeof address!=='string'||!address.trim()||typeof phone!=='string'||!phone.trim()) return res.status(400).json({message:'Delivery address and phone are required'});
+  if(payment!=='Cash on Delivery') return res.status(409).json({message:'Online payment methods are coming soon. Choose Cash on Delivery for now.'});
+  const requestedQuantities=new Map();
+  for(const item of items){
+    const slug=typeof item?.slug==='string'?item.slug.trim():'';
+    const qty=Number(item?.qty);
+    if(!slug||!Number.isSafeInteger(qty)||qty<1) return res.status(400).json({message:'Cart items must have a product and a valid quantity'});
+    requestedQuantities.set(slug,(requestedQuantities.get(slug)||0)+qty);
+  }
+  const requestedItems=[...requestedQuantities].map(([slug,qty])=>({slug,qty}));
+  const catalog=dbConnected
+    ? await Product.find({slug:{$in:requestedItems.map(item=>item.slug)}}).lean()
+    : mem.products;
+  const productsBySlug=new Map(catalog.map(product=>[product.slug,product]));
+  const orderItems=[];
+  let subtotal=0;
+  for(const item of requestedItems){
+    const product=productsBySlug.get(item.slug);
+    if(!product) return res.status(400).json({message:`Product "${item.slug}" is no longer available`});
+    if(item.qty>Number(product.stock||0)) return res.status(409).json({message:`Not enough stock for "${product.name}"`});
+    const price=Number(product.price);
+    if(!Number.isFinite(price)||price<0) return res.status(500).json({message:'Product pricing is unavailable'});
+    orderItems.push({slug:product.slug,name:product.name,image:product.image,price,qty:item.qty});
+    subtotal+=price*item.qty;
+  }
+  const delivery=subtotal>50000?0:120;
+  const total=subtotal+delivery;
   if(!dbConnected){
-    for(const item of items){
-      const product=mem.products.find(p=>p.slug===item.slug);
-      if(product) product.stock=Math.max(0,(Number(product.stock)||0)-(Number(item.qty)||1));
+    for(const item of requestedItems){
+      const product=productsBySlug.get(item.slug);
+      product.stock-=item.qty;
     }
   }
-  const data={user:{id:req.user.id,email:req.user.email},email:req.user.email,items,total,address,phone,payment:payment||'Cash on Delivery',status:'Pending',createdAt:new Date()};
+  const data={user:{id:req.user.id,email:req.user.email},email:req.user.email,items:orderItems,total,address,phone,payment,status:'Pending',createdAt:new Date()};
   if(dbConnected){ const o=await Order.create(data); return res.status(201).json(o); }
   const o={_id:String(Date.now()),...data}; mem.orders.unshift(o); res.status(201).json(o);
 }
