@@ -17,7 +17,7 @@ for(const name of [
   process.env[name]='';
 }
 
-const {default:handler}=await import('../../api/[...route].js');
+const {default:handler}=await import('../../api/index.js');
 
 test('Vercel API function serves health, catalog, and recommendation routes',async()=>{
   const server=createServer(handler);
