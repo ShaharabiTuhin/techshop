@@ -1,12 +1,5 @@
 import jwt from 'jsonwebtoken';
-
-export function getTokenSecret(){
-  if(process.env.JWT_SECRET) return process.env.JWT_SECRET;
-  return process.env.NODE_ENV==='production'?null:'dev-secret';
-}
-
-export const signToken=(u)=>{
-  const secret=getTokenSecret();
-  if(!secret) throw new Error('JWT_SECRET must be configured in production');
-  return jwt.sign({id:u._id||u.id,email:u.email,role:u.role,name:u.name,demo:u.demo===true},secret,{expiresIn:'7d'});
-};
+import {jwtSecret} from './secret.js';
+export const signToken=(u)=>jwt.sign(
+  {id:String(u._id||u.id),email:u.email,role:u.role==='admin'?'admin':'customer',name:u.name},
+  jwtSecret(),{expiresIn:'1d',algorithm:'HS256'});

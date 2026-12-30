@@ -1,3 +1,4 @@
+# Secrets - never commit real env files
 .env
 .env.*
 !.env.example
@@ -5,4 +6,6 @@
 **/.env.*
 !**/.env.example
 node_modules/
-frontend/dist/
+dist/
+.DS_Store
+*.log

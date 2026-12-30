@@ -1,18 +1,28 @@
 import {Router} from 'express';
-import {listProducts,getProduct,createProduct,updateProduct,deleteProduct} from '../controllers/productController.js';
-import {register,login,firebaseLogin,demoLogin,adminLogin,adminGoogleLogin,me} from '../controllers/authController.js';
+import {listProducts,getProduct,createProduct,deleteProduct} from '../controllers/productController.js';
+import {register,login,demoLogin,me,adminLogin,firebaseLogin} from '../controllers/authController.js';
 import {createOrder,myOrders,allOrders,stats,updateOrderStatus} from '../controllers/orderController.js';
-import {productReviews,allReviews,addReview,addFeedback,allFeedback,updateFeedbackStatus} from '../controllers/reviewController.js';
-import {recommendPc} from '../controllers/recommendationController.js';
+import {productReviews,allReviews,addReview,addFeedback,allFeedback} from '../controllers/reviewController.js';
 import {requireAuth,requireAdmin} from '../middleware/auth.js';
+import {rateLimit} from '../middleware/rateLimit.js';
 const r=Router();
+const authLimit=rateLimit({windowMs:15*60*1000,max:10});   // login/register brute-force guard
+const writeLimit=rateLimit({windowMs:15*60*1000,max:30});  // reviews/orders
+const feedbackLimit=rateLimit({windowMs:15*60*1000,max:10}); // unauthenticated feedback spam guard
 r.get('/health',(req,res)=>res.json({ok:true,service:'TechShop BD API',time:new Date().toISOString()}));
-r.post('/recommendations/pc',recommendPc);
 r.get('/products',listProducts); r.get('/products/:slug',getProduct);
-r.post('/products',requireAuth,requireAdmin,createProduct); r.patch('/products/:id',requireAuth,requireAdmin,updateProduct); r.delete('/products/:id',requireAuth,requireAdmin,deleteProduct);
-r.post('/auth/register',register); r.post('/auth/login',login); r.post('/auth/firebase-login',firebaseLogin); r.post('/auth/demo-login',demoLogin); r.post('/auth/admin-login',adminLogin); r.post('/auth/admin-google',adminGoogleLogin); r.get('/auth/me',requireAuth,me);
-r.post('/orders',requireAuth,createOrder); r.get('/orders/my',requireAuth,myOrders); r.get('/orders',requireAuth,requireAdmin,allOrders); r.patch('/orders/:id/status',requireAuth,requireAdmin,updateOrderStatus);
-r.get('/products/:slug/reviews',productReviews); r.post('/reviews',requireAuth,addReview); r.get('/reviews',allReviews); r.get('/admin/reviews',requireAuth,requireAdmin,allReviews);
-r.post('/feedback',addFeedback); r.get('/feedback',requireAuth,requireAdmin,allFeedback); r.get('/admin/feedback',requireAuth,requireAdmin,allFeedback); r.patch('/feedback/:id/status',requireAuth,requireAdmin,updateFeedbackStatus);
+r.post('/products',requireAuth,requireAdmin,createProduct); r.delete('/products/:id',requireAuth,requireAdmin,deleteProduct);
+r.post('/auth/register',authLimit,register); r.post('/auth/login',authLimit,login);
+r.post('/auth/demo-login',authLimit,demoLogin); r.post('/auth/admin-login',authLimit,adminLogin);
+r.post('/auth/firebase-login',authLimit,firebaseLogin); r.get('/auth/me',requireAuth,me);
+// Orders: no GET /orders/:id on purpose (IDOR surface). Customers use
+// /orders/my (ownership-filtered); the full list + status change are admin-only.
+r.post('/orders',requireAuth,writeLimit,createOrder); r.get('/orders/my',requireAuth,myOrders);
+r.get('/orders',requireAuth,requireAdmin,allOrders);
+r.patch('/orders/:id/status',requireAuth,requireAdmin,updateOrderStatus);
 r.get('/admin/stats',requireAuth,requireAdmin,stats);
+r.get('/products/:slug/reviews',productReviews); r.post('/reviews',requireAuth,writeLimit,addReview);
+r.get('/admin/reviews',requireAuth,requireAdmin,allReviews);
+r.post('/feedback',feedbackLimit,addFeedback); r.get('/admin/feedback',requireAuth,requireAdmin,allFeedback);
+r.use((req,res)=>res.status(404).json({message:'Not found'}));
 export default r;

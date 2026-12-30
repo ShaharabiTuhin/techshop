@@ -1,176 +1,70 @@
-import {useEffect,useState} from 'react';
-import {api,fmt} from '../services/api';
-import {useShop} from '../context/ShopContext';
-import BrandLogo from '../components/BrandLogo';
-import LoadingAnimation from '../components/LoadingAnimation';
-import {demoFeedback,demoOrders,demoReviews,demoStats} from '../data/demoPreview';
-
-const categories=['laptop','processor','graphics-card','monitor','router','cctv','printer','gadget','office','motherboard','ram','storage'];
-
+import {useEffect,useMemo,useState} from 'react'; import {api,fmt} from '../services/api'; import {useShop} from '../context/ShopContext'; import {Link} from 'react-router-dom';
+function CountUp({value,money}){ const [n,setN]=useState(0);
+  useEffect(()=>{ const target=+value||0; if(matchMedia('(prefers-reduced-motion: reduce)').matches){setN(target); return;}
+    let raf; const t0=performance.now(); const tick=t=>{const k=Math.min(1,(t-t0)/700); setN(Math.round(target*(1-Math.pow(1-k,3)))); if(k<1) raf=requestAnimationFrame(tick);};
+    raf=requestAnimationFrame(tick); return ()=>cancelAnimationFrame(raf); },[value]);
+  return <>{money?fmt(n):n.toLocaleString()}</>; }
+const CATS=['laptop','processor','graphics-card','motherboard','ram','storage','monitor','router','cctv','printer','gadget','office'];
 export default function Admin(){
-  const {user}=useShop();
-  const demoAdmin=user?.role==='demo-admin'||user?.id==='demo-admin'||user?._id==='demo-admin';
-  const [tab,setTab]=useState('overview');
-  const [stats,setStats]=useState(null);
-  const [orders,setOrders]=useState([]);
-  const [products,setProducts]=useState([]);
-  const [reviews,setReviews]=useState([]);
-  const [feedback,setFeedback]=useState([]);
-  const [dashboardLoading,setDashboardLoading]=useState(!demoAdmin);
-  const [productsLoading,setProductsLoading]=useState(true);
-  const [msg,setMsg]=useState('');
+  const {user}=useShop(); const [tab,setTab]=useState('overview'); const [stats,setStats]=useState(null); const [orders,setOrders]=useState([]); const [products,setProducts]=useState([]); const [reviews,setReviews]=useState([]); const [feedback,setFeedback]=useState([]); const [msg,setMsg]=useState('');
   const [f,setF]=useState({name:'',category:'laptop',brand:'',price:'',oldPrice:'',stock:'',image:'',shortDescription:''});
-
-  function load(){
-    setProductsLoading(true);
-    const productRequest=api('/products').then(d=>setProducts(d.products)).catch(error=>{setProducts([]);setMsg(error.message)}).finally(()=>setProductsLoading(false));
-    if(demoAdmin){
-      setStats(demoStats);
-      setOrders(demoOrders);
-      setReviews(demoReviews);
-      setFeedback(demoFeedback);
-      setDashboardLoading(false);
-      return;
-    }
-    setDashboardLoading(true);
-    Promise.all([
-      api('/admin/stats').then(setStats).catch(e=>setMsg(e.message)),
-      api('/orders').then(setOrders).catch(error=>{setOrders([]);setMsg(error.message)}),
-      productRequest,
-      api('/reviews').then(setReviews).catch(error=>{setReviews([]);setMsg(error.message)}),
-      api('/feedback').then(setFeedback).catch(error=>{setFeedback([]);setMsg(error.message)})
-    ]).finally(()=>setDashboardLoading(false));
-  }
-  useEffect(()=>{load()},[demoAdmin]);
-
-  async function add(e){
-    e.preventDefault();
+  const [imgInfo,setImgInfo]=useState(''); const [adding,setAdding]=useState(false); const [confirmDel,setConfirmDel]=useState('');
+  // Direct image upload: file is resized in the browser (max 800x800, WebP)
+  // and saved as a small data URL — no separate storage needed.
+  async function pickImage(e){
+    const file=e.target.files?.[0]; if(!file) return;
+    if(!file.type.startsWith('image/')){ setMsg('Please choose an image file'); return; }
+    if(file.size>5*1024*1024){ setMsg('Image is larger than 5MB — please choose a smaller image'); e.target.value=''; return; }
     try{
-      await api('/products',{method:'POST',body:JSON.stringify({...f,price:+f.price,oldPrice:+f.oldPrice||null,stock:+f.stock,featured:true,rating:4.5,reviews:0,sold:0})});
-      setMsg('Product added successfully');
-      setF({name:'',category:'laptop',brand:'',price:'',oldPrice:'',stock:'',image:'',shortDescription:''});
-      load();
-    }catch(error){setMsg(error.message)}
+      const bmp=await createImageBitmap(file);
+      const scale=Math.min(1,800/Math.max(bmp.width,bmp.height));
+      const w=Math.max(1,Math.round(bmp.width*scale)), h=Math.max(1,Math.round(bmp.height*scale));
+      const canvas=document.createElement('canvas'); canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(bmp,0,0,w,h);
+      let url=canvas.toDataURL('image/webp',0.82);
+      if(!url.startsWith('data:image/webp')) url=canvas.toDataURL('image/jpeg',0.82); // Safari fallback
+      const kb=Math.round(url.length*0.75/1024);
+      setF(prev=>({...prev,image:url}));
+      setImgInfo(`Uploaded: ${file.name} (${Math.round(file.size/1024)}KB) → resized ${w}x${h}, about ${kb}KB saved`);
+      setMsg('');
+    }catch{ setMsg('Could not read that image — try JPG/PNG/WebP'); }
   }
+  function load(){ api('/admin/stats').then(setStats).catch(e=>setMsg(e.message)); api('/orders').then(setOrders).catch(()=>{}); api('/products').then(d=>setProducts(d.products)).catch(()=>{}); api('/admin/reviews').then(setReviews).catch(()=>{}); api('/admin/feedback').then(setFeedback).catch(()=>{}); }
+  useEffect(load,[]);
+  async function add(e){ e.preventDefault(); setAdding(true); try{ await api('/products',{method:'POST',body:JSON.stringify({...f,price:+f.price,oldPrice:+f.oldPrice||null,stock:+f.stock||0})}); setMsg(`Product added under "${f.category}"`); setF({name:'',category:f.category,brand:'',price:'',oldPrice:'',stock:'',image:'',shortDescription:''}); setImgInfo(''); load(); }catch(x){setMsg(x.message)} finally{setAdding(false)} }
+  async function del(id){ if(confirmDel!==id){ setConfirmDel(id); setTimeout(()=>setConfirmDel(c=>c===id?'':c),3500); return; }
+    setConfirmDel(''); try{ await api('/products/'+id,{method:'DELETE'}); setMsg('Product deleted'); load(); }catch(x){setMsg(x.message)} }
+  async function setStatus(id,status){ try{ await api('/orders/'+id+'/status',{method:'PATCH',body:JSON.stringify({status})}); load(); }catch(x){setMsg(x.message)} }
+  const byCat=useMemo(()=>{ const m={}; products.forEach(p=>{(m[p.category]=m[p.category]||[]).push(p)}); return m; },[products]);
+  const maxSold=Math.max(1,...(stats?.topProducts||[]).map(p=>p.sold));
+  if(!user || user.role!=='admin') return <main><h1>Admin only</h1><p>This area is for the store admin. <Link to="/admin/login">Admin Login →</Link></p></main>;
+  return <main><div className="row" style={{justifyContent:'space-between'}}><div><span className="pill">🛡️ Business Dashboard</span><h1>Admin — Monitor Your Whole Business</h1></div><Link className="btn" to="/shop">View Store →</Link></div>
+  {msg&&<p className="alert ok">{msg}</p>}
+  <div className="tabs">{[['overview','📊 Overview'],['products','📦 Products (Category-wise)'],['orders','🧾 Orders & Sales'],['reviews','⭐ Reviews'],['feedback','💬 Feedback'],['add','➕ Add Product']].map(([k,l])=><button key={k} className={'tab'+(tab===k?' on':'')} onClick={()=>setTab(k)}>{l}</button>)}</div>
 
-  async function updateStock(product,value){
-    await api(`/products/${product._id||product.id}`,{method:'PATCH',body:JSON.stringify({stock:Number(value)})});
-    load();
-  }
-  async function remove(id){
-    if(!window.confirm('Remove this product?'))return;
-    await api(`/products/${id}`,{method:'DELETE'});
-    load();
-  }
-  async function setOrderStatus(order,status){
-    await api(`/orders/${order._id}/status`,{method:'PATCH',body:JSON.stringify({status})});
-    load();
-  }
-  async function setFeedbackStatus(item,status){
-    await api(`/feedback/${item._id}/status`,{method:'PATCH',body:JSON.stringify({status})});
-    load();
-  }
+  {tab==='overview'&&<><div className="kpis">
+    <div className="kpi"><b><CountUp value={stats?.revenue||0} money/></b><span>Total Sales Revenue ({stats?.orders||0} orders)</span></div>
+    <div className="kpi"><b>{stats?<CountUp value={stats.totalStock}/>: '—'}</b><span>Total Stock Units ({stats?.products||0} products)</span></div>
+    <div className="kpi"><b><CountUp value={stats?.inventoryValue||0} money/></b><span>Inventory Value (stock × price)</span></div>
+    <div className="kpi"><b><CountUp value={stats?.customers||0}/></b><span>Customers Who Ordered • {stats?.reviews||0} reviews • {stats?.feedback||0} feedback</span></div></div>
+    <div className="panel"><h3>🔥 Top Selling Products</h3><div className="bars">{(stats?.topProducts||[]).map(p=><div key={p.name} className="bar-row"><span>{p.name.slice(0,22)}…</span><div className="bar-track"><div className="bar-fill" style={{width:(p.sold/maxSold*100)+'%'}}/></div><span>{p.sold} sold • {fmt(p.revenue)}</span></div>)}</div></div>
+    <div className="panel"><h3>📂 Category-wise Business</h3><table className="admin"><thead><tr><th>Category</th><th>Products</th><th>Stock</th><th>Units Sold</th><th>Inventory Value</th></tr></thead><tbody>{Object.entries(stats?.byCategory||{}).map(([c,v])=><tr key={c}><td><b>{c}</b></td><td>{v.products}</td><td>{v.stock}</td><td>{v.soldUnits}</td><td>{fmt(v.inventoryValue)}</td></tr>)}</tbody></table></div>
+    <div className="panel"><h3>⚠️ Low Stock Alert (below 12)</h3>{stats?.lowStock?.length?stats.lowStock.map(p=><p key={p.name} className="lowstock">{p.name} — only {p.stock} left ({p.category})</p>):<p>All products are well stocked.</p>}</div>
+    <div className="panel"><h3>Order Status</h3><p>{Object.entries(stats?.ordersByStatus||{}).map(([k,v])=>`${k}: ${v}`).join(' • ')||'No orders yet in this session'}</p></div></>}
 
-  if(!['admin','demo-admin'].includes(user?.role)&&!demoAdmin){
-    return <main className="admin-denied"><div><span>TS</span><h1>Admin access required</h1><p>Sign in with an admin account to open this dashboard.</p><a className="btn primary" href="/admin/login">Go to admin login</a></div></main>;
-  }
+  {tab==='products'&&<div className="panel"><h3>Products by Category</h3>{Object.entries(byCat).map(([cat,list])=><div key={cat}><h4 style={{textTransform:'capitalize',color:'#0369a1'}}>{cat} ({list.length})</h4><table className="admin"><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Sold</th><th></th></tr></thead><tbody>{list.map(p=><tr key={p.slug}><td>{p.name}</td><td>{fmt(p.price)}</td><td className={p.stock<12?'lowstock':''}>{p.stock}</td><td>{p.sold}</td><td><button className="linkbtn" onClick={()=>del(p._id||p.id)}>{confirmDel===(p._id||p.id)?'Click again to confirm delete':'Delete'}</button></td></tr>)}</tbody></table></div>)}</div>}
 
-  const dashboardStats=demoAdmin?demoStats:stats;
-  const dashboardOrders=demoAdmin?demoOrders:orders;
-  const dashboardReviews=demoAdmin?demoReviews:reviews;
-  const dashboardFeedback=demoAdmin?demoFeedback:feedback;
-  const revenue=dashboardStats?.revenue||0;
-  const nav=[['overview','Overview'],['products','Products'],['orders','Orders'],['customers','Customers'],['reviews','Reviews'],['feedback','Feedback']];
+  {tab==='orders'&&<div className="panel"><h3>Orders & Sales ({orders.length}) — Revenue {fmt(stats?.revenue||0)}</h3>{orders.length?orders.map(o=><div key={o._id} className="order"><b>{o.email}</b> — {fmt(o.total)} — <b>{o.status}</b><p className="muted">{o.items?.map(i=>i.name).join(', ')} • {o.payment} • {o.phone}</p><div className="row">{['Pending','Confirmed','Delivered','Cancelled'].map(s=><button key={s} className="btn ghost" onClick={()=>setStatus(o._id,s)}>{s}</button>)}</div></div>):<p className="muted">No orders yet. Orders placed by customers will appear here with sales totals.</p>}</div>}
 
-  return (
-    <main className="admin-page">
-      <aside className="admin-sidebar">
-        <div className="admin-brand"><BrandLogo variant="icon" alt="" className="admin-brand-icon"/><div><b>TechShop</b><span>Admin workspace</span></div></div>
-        <nav>
-          {nav.map(([id,label])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}><span>{id==='overview'?'▦':id==='products'?'▣':id==='orders'?'◫':id==='customers'?'♙':id==='reviews'?'★':'◌'}</span>{label}</button>)}
-        </nav>
-        <div className="admin-profile"><div className="avatar">A</div><div><b>{user.name}</b><span>{demoAdmin?'Demo admin':'Administrator'}</span></div></div>
-      </aside>
-      <section className="admin-content">
-        <header className="admin-header">
-          <div><span>Business overview</span><h1>{tab[0].toUpperCase()+tab.slice(1)}</h1></div>
-          {demoAdmin?<span className="demo-readonly-badge">Read-only demo</span>:<button className="btn primary" onClick={()=>setTab('products')}>+ Add product</button>}
-        </header>
-        {demoAdmin&&<p className="demo-mode-banner">Sample dashboard data. This preview cannot view or change live orders, customers, or inventory.</p>}
-        {msg&&<p className="admin-message" onClick={()=>setMsg('')}>{msg}</p>}
-        {dashboardLoading&&<LoadingAnimation label="Loading admin dashboard..."/>}
+  {tab==='reviews'&&<div className="panel"><h3>Customer Reviews ({reviews.length})</h3>{reviews.length?reviews.map(r=><div key={r._id} className="review"><b>{'★'.repeat(r.rating)}{'☆'.repeat(5-r.rating)}</b> — <b>{r.userName}</b> on <b>{r.productName}</b><p>{r.comment}</p><small className="muted">{r.email} • {new Date(r.createdAt).toLocaleDateString()}</small></div>):<p>No reviews yet.</p>}</div>}
 
-        {!dashboardLoading&&tab==='overview'&&<>
-          <div className="metric-grid">
-            <article><span className="metric-icon blue">৳</span><div><p>Net sales</p><h2>{fmt(revenue)}</h2><small>{demoAdmin?'Sample dashboard data':'All recorded orders'}</small></div></article>
-            <article><span className="metric-icon violet">#</span><div><p>Total orders</p><h2>{dashboardStats?.orders||0}</h2><small>{dashboardOrders.filter(o=>o.status==='Pending').length} pending</small></div></article>
-            <article><span className="metric-icon green">▣</span><div><p>Stock units</p><h2>{dashboardStats?.stockUnits||0}</h2><small>{dashboardStats?.lowStockProducts?.length??dashboardStats?.lowStock??0} low-stock items</small></div></article>
-            <article><span className="metric-icon orange">★</span><div><p>Customer reviews</p><h2>{dashboardStats?.reviews||0}</h2><small>{dashboardStats?.feedback||0} open feedback</small></div></article>
-            <article><span className="metric-icon blue">৳</span><div><p>Inventory value</p><h2>{fmt(dashboardStats?.inventoryValue||0)}</h2><small>{demoAdmin?'Sample inventory data':'Current stock × price'}</small></div></article>
-            <article><span className="metric-icon violet">♙</span><div><p>Customers</p><h2>{dashboardStats?.customers||0}</h2><small>{demoAdmin?'Sample customer data':'With recorded orders'}</small></div></article>
-          </div>
-          <div className="admin-grid">
-            <section className="glass-panel sales-panel">
-              <div className="panel-head"><div><span>Sales performance</span><h3>Revenue overview</h3></div><b>{fmt(revenue)}</b></div>
-              <div className="bar-chart">{[42,58,47,68,61,78,72,88,82,94,89,100].map((v,i)=><div key={i}><span style={{height:`${v}%`}}></span><small>{i+1}</small></div>)}</div>
-            </section>
-            <section className="glass-panel category-panel">
-              <div className="panel-head"><div><span>Inventory</span><h3>Category stock</h3></div></div>
-              {(dashboardStats?.categories||[]).slice(0,7).map(c=><div className="category-line" key={c.category}><div><b>{c.category}</b><span>{c.stock} units</span></div><div className="progress"><i style={{width:`${Math.min(100,c.stock)}%`}}></i></div></div>)}
-            </section>
-          </div>
-          <div className="admin-grid">
-            <section className="glass-panel">
-              <div className="panel-head"><div><span>Sales</span><h3>Top selling products</h3></div></div>
-              {(dashboardStats?.topProducts||[]).map(product=><div className="category-line" key={product.name}><div><b>{product.name}</b><span>{product.sold} sold • {fmt(product.revenue)}</span></div></div>)}
-              {!dashboardStats?.topProducts?.length&&<p className="empty-state">No product sales recorded yet.</p>}
-            </section>
-            <section className="glass-panel">
-              <div className="panel-head"><div><span>Transactions</span><h3>Orders by status</h3></div></div>
-              {Object.entries(dashboardStats?.ordersByStatus||{}).map(([status,count])=><div className="category-line" key={status}><div><b>{status}</b><span>{count} orders</span></div></div>)}
-              {!Object.keys(dashboardStats?.ordersByStatus||{}).length&&<p className="empty-state">No orders recorded yet.</p>}
-            </section>
-          </div>
-          <section className="glass-panel"><div className="panel-head"><div><span>Recent activity</span><h3>Latest orders</h3></div></div><OrderTable orders={dashboardOrders.slice(0,5)} onStatus={setOrderStatus} readOnly={demoAdmin}/></section>
-        </>}
+  {tab==='feedback'&&<div className="panel"><h3>Customer Feedback ({feedback.length})</h3>{feedback.length?feedback.map(x=><div key={x._id} className="review"><b>{x.name}</b> — <span className="pill">{x.topic}</span><p>{x.message}</p><small className="muted">{x.email} • {new Date(x.createdAt).toLocaleDateString()}</small></div>):<p>No feedback yet.</p>}</div>}
 
-        {!dashboardLoading&&tab==='products'&&(productsLoading?<LoadingAnimation label="Loading product catalog..."/>:<>
-          <div className="admin-grid product-admin">
-            {demoAdmin?<section className="glass-panel add-product"><div className="panel-head"><div><span>Catalog preview</span><h3>Editing disabled</h3></div></div><p className="muted">This preview shows the public product catalog. Sign in with an authorized admin account to add or edit products.</p></section>:<form className="glass-panel add-product" onSubmit={add}>
-              <div className="panel-head"><div><span>Catalog</span><h3>Add new product</h3></div></div>
-              <div className="form-grid">
-                <label className="wide">Product name<input required placeholder="e.g. Dell Latitude 5440" value={f.name} onChange={e=>setF({...f,name:e.target.value})}/></label>
-                <label>Category<select value={f.category} onChange={e=>setF({...f,category:e.target.value})}>{categories.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
-                <label>Brand<input required placeholder="Brand" value={f.brand} onChange={e=>setF({...f,brand:e.target.value})}/></label>
-                <label>Price (BDT)<input required type="number" placeholder="0" value={f.price} onChange={e=>setF({...f,price:e.target.value})}/></label>
-                <label>Old price<input type="number" placeholder="0" value={f.oldPrice} onChange={e=>setF({...f,oldPrice:e.target.value})}/></label>
-                <label>Stock quantity<input required type="number" placeholder="0" value={f.stock} onChange={e=>setF({...f,stock:e.target.value})}/></label>
-                <label>Image URL<input placeholder="https://..." value={f.image} onChange={e=>setF({...f,image:e.target.value})}/></label>
-                <label className="wide">Description<textarea placeholder="Short product description" value={f.shortDescription} onChange={e=>setF({...f,shortDescription:e.target.value})}/></label>
-              </div>
-              <button className="btn primary">Add product</button>
-            </form>}
-            <section className="glass-panel stock-panel">
-              <div className="panel-head"><div><span>Inventory</span><h3>Stock monitor</h3></div></div>
-              {products.slice(0,8).map(p=><div className="stock-row" key={p.slug}><img src={p.image} alt="" onError={e=>e.currentTarget.style.display='none'}/><div><b>{p.name}</b><span>{p.category}</span></div>{demoAdmin?<span>{p.stock} units</span>:<input type="number" min="0" defaultValue={p.stock} onBlur={e=>updateStock(p,e.target.value)}/>}</div>)}
-            </section>
-          </div>
-          <section className="glass-panel"><div className="panel-head"><div><span>Catalog</span><h3>All products</h3></div></div><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Sold</th><th></th></tr></thead><tbody>{products.map(p=><tr key={p.slug}><td><div className="table-product"><span>{p.name?.[0]}</span><b>{p.name}</b></div></td><td>{p.category}</td><td>{fmt(p.price)}</td><td><span className={p.stock<=5?'stock-low':'stock-good'}>{p.stock} units</span></td><td>{p.sold||0}</td><td>{!demoAdmin&&<button className="icon-button" onClick={()=>remove(p._id||p.id)}>Delete</button>}</td></tr>)}</tbody></table></div></section>
-        </>)}
-
-        {!dashboardLoading&&tab==='orders'&&<section className="glass-panel"><div className="panel-head"><div><span>Transactions</span><h3>Customer orders</h3></div><b>{dashboardOrders.length} orders</b></div><OrderTable orders={dashboardOrders} onStatus={setOrderStatus} readOnly={demoAdmin}/></section>}
-
-        {!dashboardLoading&&tab==='customers'&&<section className="glass-panel"><div className="panel-head"><div><span>Audience</span><h3>Customer accounts</h3></div></div>{dashboardOrders.length?<div className="customer-grid">{[...new Map(dashboardOrders.map(o=>[o.email,o])).values()].map(o=><article key={o.email}><div className="avatar">{o.email?.[0]?.toUpper?o.email[0].toUpperCase():'C'}</div><div><b>{o.email}</b><span>{o.phone||'No phone'} • {o.items?.length||0} items</span></div></article>)}</div>:<p className="empty-state">No customer orders yet.</p>}</section>}
-
-        {!dashboardLoading&&tab==='reviews'&&<section className="glass-panel"><div className="panel-head"><div><span>Social proof</span><h3>Customer reviews</h3></div><b>{dashboardReviews.length} reviews</b></div>{dashboardReviews.length?<div className="review-grid">{dashboardReviews.map(r=><article key={r._id}><div className="review-top"><div className="avatar">{r.name?.[0]||'C'}</div><div><b>{r.name}</b><span>{r.productName}</span></div><div className="review-stars">{'★'.repeat(r.rating)}<i>{'★'.repeat(5-r.rating)}</i></div></div><p>{r.comment}</p></article>)}</div>:<p className="empty-state">No reviews yet.</p>}</section>}
-
-        {!dashboardLoading&&tab==='feedback'&&<section className="glass-panel"><div className="panel-head"><div><span>Inbox</span><h3>Customer feedback</h3></div><b>{dashboardFeedback.filter(f=>f.status==='New').length} new</b></div>{dashboardFeedback.length?<div className="feedback-list">{dashboardFeedback.map(f=><article key={f._id}><div className="avatar">{f.name?.[0]||'G'}</div><div className="feedback-copy"><div><b>{f.name}</b><span>{f.type}</span></div><p>{f.message}</p><small>{f.email}</small></div>{demoAdmin?<span className={`status status-${String(f.status).toLowerCase().replace(' ','-')}`}>{f.status}</span>:<select value={f.status} onChange={e=>setFeedbackStatus(f,e.target.value)}><option>New</option><option>In Review</option><option>Resolved</option></select>}</article>)}</div>:<p className="empty-state">No feedback received.</p>}</section>}
-      </section>
-    </main>
-  );
-}
-
-function OrderTable({orders,onStatus,readOnly=false}){
-  if(!orders.length)return <p className="empty-state">No orders yet.</p>;
-  return <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead><tbody>{orders.map(o=><tr key={o._id}><td><b>#{String(o._id).slice(-6)}</b></td><td>{o.email}</td><td>{fmt(o.total)}</td><td>{o.payment}</td><td>{readOnly?<span className={`status status-${String(o.status).toLowerCase()}`}>{o.status}</span>:<select className={`status status-${String(o.status).toLowerCase()}`} value={o.status} onChange={e=>onStatus(o,e.target.value)}>{['Pending','Confirmed','Processing','Shipped','Delivered','Cancelled'].map(s=><option key={s}>{s}</option>)}</select>}</td></tr>)}</tbody></table></div>;
+  {tab==='add'&&<form className="panel" onSubmit={add}><h3>Add Product — Category-wise</h3><div className="grid" style={{gridTemplateColumns:'1fr 1fr'}}><label>Category<select value={f.category} onChange={e=>setF({...f,category:e.target.value})} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)',marginTop:6}}>{CATS.map(c=><option key={c}>{c}</option>)}</select></label>
+  {['name','brand','price','oldPrice','stock','shortDescription'].map(k=><label key={k} style={{textTransform:'capitalize'}}>{k}<input required={['name','price'].includes(k)} value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)',marginTop:6}}/></label>)}
+  <label>Product image (upload, max 5MB — auto-resized)<input type="file" accept="image/*" onChange={pickImage} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)',marginTop:6}}/></label>
+  <label>…or image URL<input value={f.image.startsWith('data:')?'':f.image} placeholder="https://…" onChange={e=>{setF({...f,image:e.target.value});setImgInfo('');}} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)',marginTop:6}}/></label></div>
+  {f.image&&<div style={{marginTop:12}}><img src={f.image} alt="Product preview" style={{width:160,height:120,objectFit:'cover',borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)'}}/>{imgInfo&&<p className="muted">{imgInfo}</p>}</div>}
+  <button className="btn primary big" style={{marginTop:14}} disabled={adding} aria-busy={adding}>{adding?<><span className="spinner" aria-hidden="true"/>Adding…</>:`Add Product to ${f.category}`}</button></form>}
+  </main>;
 }

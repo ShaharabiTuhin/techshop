@@ -1,88 +1,75 @@
-import bcrypt from 'bcryptjs'; import User from '../models/User.js'; import {dbConnected} from '../config/db.js'; import {mem} from '../utils/store.js'; import {getTokenSecret,signToken} from '../utils/token.js'; import {firebaseAdmin} from '../config/firebase.js';
-const pub=(u)=>({id:u._id||u.id,name:u.name,email:u.email,role:u.role,phone:u.phone||''});
-function tokenSecretUnavailable(res){
-  if(getTokenSecret()) return false;
-  res.status(503).json({message:'Authentication is unavailable because JWT_SECRET is not configured in the backend environment.'});
-  return true;
-}
-export function isAdminGoogleIdentity(decoded,configuredEmail){
-  const email=(decoded?.email||'').trim().toLowerCase();
-  const allowedEmail=(configuredEmail||'').trim().toLowerCase();
-  return Boolean(email&&decoded.email_verified===true&&(decoded.admin===true||(allowedEmail&&email===allowedEmail)));
-}
+import bcrypt from 'bcryptjs'; import crypto from 'node:crypto';
+import User from '../models/User.js'; import {dbConnected} from '../config/db.js'; import {mem} from '../utils/store.js'; import {signToken} from '../utils/token.js';
+import {firebaseAdmin} from '../config/firebase.js';
+import {isStr,cleanStr,cleanEmail,isEmail} from '../utils/validate.js';
+const pub=(u)=>({id:String(u._id||u.id),name:u.name,email:u.email,role:u.role==='admin'?'admin':'customer',phone:u.phone||''});
+// Public dummy hash so login timing does not reveal whether an email exists.
+const DUMMY_HASH='$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+const validPassword=(p)=>isStr(p,8,72);
 export async function register(req,res){
-  if(tokenSecretUnavailable(res)) return;
-  const {name,email,password}=req.body; if(!name||!email||!password) return res.status(400).json({message:'Name, email and password required'});
+  const name=cleanStr(req.body?.name,80), email=cleanEmail(req.body?.email), password=req.body?.password;
+  if(!isStr(name,2,80)||!isEmail(email)||!validPassword(password))
+    return res.status(400).json({message:'Name, a valid email and a password of 8+ characters are required'});
   const hash=await bcrypt.hash(password,10);
-  if(dbConnected){ if(await User.findOne({email})) return res.status(409).json({message:'Email already registered'}); const u=await User.create({name,email,passwordHash:hash}); return res.status(201).json({user:pub(u),token:signToken(u)}); }
+  // Role is ALWAYS customer here - an email containing "admin" grants nothing.
+  if(dbConnected){ if(await User.findOne({email})) return res.status(409).json({message:'Email already registered'});
+    const u=await User.create({name,email,passwordHash:hash,role:'customer'}); return res.status(201).json({user:pub(u),token:signToken(u)}); }
   if(mem.users.find(u=>u.email===email)) return res.status(409).json({message:'Email already registered'});
-  const u={id:String(Date.now()),name,email,passwordHash:hash,role:'customer'}; mem.users.push(u); res.status(201).json({user:pub(u),token:signToken(u)});
+  const u={id:'u'+Date.now(),name,email,passwordHash:hash,role:'customer'}; mem.users.push(u);
+  res.status(201).json({user:pub(u),token:signToken(u)});
 }
 export async function demoLogin(req,res){
-  if(tokenSecretUnavailable(res)) return;
-  const requestedEmail=typeof req.body?.email==='string'?req.body.email.trim().toLowerCase():'';
-  const isAdmin=requestedEmail==='admin@techshop.bd';
-  const role=isAdmin?'demo-admin':'customer';
-  const u={
-    id:isAdmin?'demo-admin':'demo-customer',
-    name:isAdmin?'Admin (Demo)':'Demo Customer',
-    email:isAdmin?'admin@techshop.bd':'demo@techshop.bd',
-    role,
-    demo:true
-  };
-  res.json({user:u,token:signToken(u),note:'Read-only demo account. Customer sign-up and live admin changes require configured authentication.'});
+  // Demo login is customer-only and ignores any email/role the client sends.
+  // Unique id per demo session, so demo users never see each other's orders.
+  const u={id:'demo-'+crypto.randomUUID(),name:'Demo Customer',email:'demo@techshop.bd',role:'customer'};
+  res.json({user:u,token:signToken(u),note:'Demo customer login'});
 }
 export async function login(req,res){
-  if(tokenSecretUnavailable(res)) return;
-  const {email,password}=req.body;
+  const email=cleanEmail(req.body?.email), password=req.body?.password;
+  if(!isEmail(email)||typeof password!=='string'||!password||password.length>72)
+    return res.status(400).json({message:'Valid email and password required'});
   const u=dbConnected? await User.findOne({email}).lean() : mem.users.find(x=>x.email===email);
-  if(!u||!(await bcrypt.compare(password,u.passwordHash||''))) return res.status(401).json({message:'Wrong email or password'});
+  const ok=await bcrypt.compare(password,u?.passwordHash||DUMMY_HASH);
+  if(!u||!ok) return res.status(401).json({message:'Wrong email or password'});
   res.json({user:pub(u),token:signToken(u)});
 }
-export async function firebaseLogin(req,res){
-  if(tokenSecretUnavailable(res)) return;
-  const {idToken,name:requestedName}=req.body||{};
-  if(typeof idToken!=='string'||!idToken) return res.status(400).json({message:'Firebase sign-in token required'});
-  const fb=firebaseAdmin();
-  if(!fb) return res.status(503).json({message:'Firebase sign-in requires Firebase Admin credentials in the backend environment. Configure the service account and restart the backend.'});
-  let decoded;
-  try{
-    decoded=await fb.auth().verifyIdToken(idToken);
-  }catch{
-    return res.status(401).json({message:'Firebase sign-in token is invalid or expired. Please sign in again.'});
-  }
-  if(!decoded.uid||!decoded.email) return res.status(401).json({message:'Firebase account must include a valid email address'});
-  const name=typeof requestedName==='string'?requestedName.trim().slice(0,100):'';
-  const user={id:decoded.uid,name:decoded.name||name||decoded.email.split('@')[0],email:decoded.email,role:'customer'};
-  res.json({user,token:signToken(user)});
+function safeEqual(a,b){
+  const ha=crypto.createHash('sha256').update(String(a)).digest();
+  const hb=crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(ha,hb);
 }
 export async function adminLogin(req,res){
-  if(tokenSecretUnavailable(res)) return;
-  const {email,password}=req.body||{};
-  if(!email||!password) return res.status(400).json({message:'Email and password required'});
-  if(process.env.ADMIN_EMAIL&&process.env.ADMIN_PASSWORD&&email===process.env.ADMIN_EMAIL&&password===process.env.ADMIN_PASSWORD){
-    const user={id:'configured-admin',name:process.env.ADMIN_NAME||'Store Admin',email,role:'admin'};
-    return res.json({user,token:signToken(user)});
+  const email=cleanEmail(req.body?.email), password=req.body?.password;
+  if(!isEmail(email)||typeof password!=='string'||!password||password.length>200)
+    return res.status(400).json({message:'Valid email and password required'});
+  // Env admin: only when ADMIN_EMAIL + a real ADMIN_PASSWORD are set in the
+  // hosting env. There is NO hard-coded fallback password.
+  const ADMIN_EMAIL=cleanEmail(process.env.ADMIN_EMAIL||''), ADMIN_PASSWORD=process.env.ADMIN_PASSWORD||'';
+  if(ADMIN_EMAIL&&ADMIN_PASSWORD&&email===ADMIN_EMAIL&&safeEqual(password,ADMIN_PASSWORD)){
+    const u={id:'admin-1',name:process.env.ADMIN_NAME||'Store Admin',email,role:'admin'};
+    return res.json({user:u,token:signToken(u)});
   }
   const u=dbConnected? await User.findOne({email}).lean() : mem.users.find(x=>x.email===email);
-  if(!u||u.role!=='admin'||!(await bcrypt.compare(password,u.passwordHash||''))) return res.status(401).json({message:'Invalid admin email or password'});
+  const ok=await bcrypt.compare(password,u?.passwordHash||DUMMY_HASH);
+  // One generic message: never reveal whether the email exists / is an admin.
+  if(!u||u.role!=='admin'||!ok) return res.status(401).json({message:'Wrong email or password'});
   res.json({user:pub(u),token:signToken(u)});
 }
-export async function adminGoogleLogin(req,res){
-  if(tokenSecretUnavailable(res)) return;
-  const {idToken}=req.body||{};
-  if(typeof idToken!=='string'||!idToken) return res.status(400).json({message:'Google sign-in token required'});
-  const fb=firebaseAdmin();
-  if(!fb) return res.status(503).json({message:'Admin Google sign-in requires Firebase Admin credentials in the backend environment'});
-  let decoded;
-  try{
-    decoded=await fb.auth().verifyIdToken(idToken);
-  }catch{
-    return res.status(401).json({message:'Google sign-in token is invalid or expired'});
-  }
-  const email=(decoded.email||'').trim().toLowerCase();
-  if(!isAdminGoogleIdentity(decoded,process.env.ADMIN_EMAIL)) return res.status(403).json({message:'This verified Google account is not authorized as an administrator'});
-  const user={id:decoded.uid,name:decoded.name||process.env.ADMIN_NAME||'Store Admin',email,role:'admin'};
-  res.json({user,token:signToken(user)});
-}
 export function me(req,res){ res.json({user:req.user}); }
+export async function firebaseLogin(req,res){
+  const idToken=req.body?.idToken;
+  if(!isStr(idToken,10,5000)) return res.status(400).json({message:'Firebase ID token required'});
+  const admin=firebaseAdmin(); if(!admin) return res.status(503).json({message:'Firebase Admin not configured on server'});
+  let decoded; try{ decoded=await admin.auth().verifyIdToken(idToken); }catch{ return res.status(401).json({message:'Invalid Firebase token'}); }
+  const email=cleanEmail(decoded.email||''); if(!isEmail(email)) return res.status(400).json({message:'Firebase account has no email'});
+  const name=cleanStr(decoded.name||email.split('@')[0],80);
+  if(dbConnected){
+    let u=await User.findOne({email});
+    // Random unusable password hash (never the uid, which is not a secret).
+    if(!u) u=await User.create({name,email,passwordHash:await bcrypt.hash(crypto.randomBytes(32).toString('hex'),10),role:'customer'});
+    return res.json({user:pub(u),token:signToken(u)});
+  }
+  let u=mem.users.find(x=>x.email===email);
+  if(!u){ u={id:'fb-'+decoded.uid,name,email,role:'customer'}; mem.users.push(u); }
+  res.json({user:pub(u),token:signToken(u)});
+}

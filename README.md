@@ -1,60 +1,189 @@
-# TechShop BD — Real-world Tech E-commerce (like Star Tech / Ryans)
+# TechShop BD — Tech E-commerce for Bangladesh
 
-Full-stack shop for Bangladesh: laptops, PC Builder, CCTV, routers, printers, gadgets and office/factory IT.
+Full-stack shop (Star Tech / Ryans style): laptops, PC components, PC Builder,
+CCTV, routers, printers, gadgets and office/factory IT.
+
+- **Live site:** https://techshop-psi-wine.vercel.app
+- **Catalog:** 240 seeded products (12 categories × 20) in
+  `backend/src/data/products.js`, synced to MongoDB by slug on every boot.
+  Admin-added products are never deleted by the sync.
+
+> **Project rule: Every update must include a README edit.**
+> Any code/feature/security change ships with a matching README change
+> (feature list, setup, security notes and the changelog below).
 
 ## Stack
-- **Frontend:** React + Vite, React Router, Context (cart/wishlist/compare), Firebase Authentication (Email/Password + Google)
-- **Backend:** Node.js + Express, organised `config / models / controllers / routes / middleware / utils / data`
-- **Database:** MongoDB + Mongoose (Product, User, Order models). If MongoDB is not running, backend automatically uses an in-memory demo store so the site still runs instantly.
-- **Auth:** Firebase ID token verified by Firebase Admin when configured; otherwise demo JWT / backend register-login works out of the box. **No secrets are hard-coded — everything is in `.env`.**
+
+- **Frontend:** React + Vite, React Router, Context (cart/wishlist/compare),
+  Firebase Authentication (Email/Password + Google) when configured.
+- **Backend:** Node.js + Express, organised
+  `config / models / controllers / routes / middleware / utils / data`.
+- **Database:** MongoDB + Mongoose (Product, User, Order, Review, Feedback).
+  Without `MONGODB_URI` the backend uses an in-memory demo store so the site
+  still runs instantly (data resets on restart).
+- **Auth:** Firebase ID tokens verified by Firebase Admin when configured;
+  otherwise backend register/login issuing a short-lived (1 day) HS256 JWT.
+  Passwords are bcrypt-hashed. **No secrets are hard-coded — everything is
+  in `.env` / hosting environment variables.**
 
 ## Features
-Home with offers & categories, product search/filter/sort/price-range, product details with EMI + specs and product reviews, cart, wishlist, compare (max 3), checkout with Cash on Delivery and clearly marked coming-soon bKash/MFS/card options, order history, customer feedback, **PC Builder** with manual component selection, Gemini AI recommendations from in-stock products, live total and wattage/PSU estimate, Admin dashboard (sales/inventory stats, products, orders, reviews and feedback), responsive UI.
 
-## Run on your Mac
+- Home with offers & categories; product search/filter/sort/price-range;
+  product details with EMI, specs and customer reviews.
+- Cart, wishlist, compare (max 3); checkout (Cash on Delivery / bKash /
+  Card-EMI); order history ("My Orders" shows only your own orders).
+- **PC Builder** with live total + wattage/PSU estimate.
+- **Separate logins:** Customer Login (`/login` — register, Google, and a
+  1-click **Demo Customer** login) and **Admin Login** (`/admin/login`,
+  credentials only from `ADMIN_EMAIL` / `ADMIN_PASSWORD` env — there is no
+  demo/default admin password).
+- **Admin dashboard:** overview (revenue, stock, inventory value, customers,
+  top-selling chart, category-wise table, low-stock alerts), products
+  category-wise (add/delete), orders & sales (status change), customer
+  reviews, customer feedback.
+- **Admin product image upload:** pick an image file in Add Product — it is
+  resized in the browser (max 800×800, WebP/JPEG) and saved as a small data
+  URL, so no separate image storage is needed. An image URL also works.
+  The server re-validates uploads (WebP/JPEG/PNG data URL only, size cap).
+- UI: white + ocean blue, glassmorphism cards, Poppins font, responsive.
+
+## Run locally
+
 ```bash
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
-cd backend && npm install && npm run dev   # http://localhost:5000/api/health
-cd ../frontend && npm install && npm run dev  # http://localhost:5173
+cd techshop-bd/backend  && cp .env.example .env && npm install && npm run dev
+# API: http://localhost:5000/api/health
+cd ../frontend && cp .env.example .env && npm install && npm run dev
+# Site: http://localhost:5173
 ```
-The backend reads `backend/.env`; Vite reads `frontend/.env`. The root `.env.example` is a combined reference only. Open http://localhost:5173 — products load from the backend (20 seeded products).
 
-### Demo login (no setup needed)
-Use the Login page's **Use demo customer account** or **Use demo admin account** button. Demo customer sessions can browse the store and see a sample order; demo admin opens a sample dashboard with the public catalog. Both are read-only and cannot place orders, submit reviews, see private customer/order data, or change products. Production demo login requires `JWT_SECRET` to be configured.
-
-### Configure an admin account
-Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` to enable the dedicated admin login in production. The same verified `ADMIN_EMAIL` can use Google sign-in from the Admin tab. Alternatively, a verified Firebase account with the `admin` custom claim is accepted. Never use demo credentials in production.
-
-### Enable Gemini PC recommendations
-Create a Gemini API key in Google AI Studio and set `GEMINI_API_KEY` in `backend/.env` (optionally set `GEMINI_MODEL`; the default is `gemini-3.5-flash`). The key stays on the backend; Gemini recommendations are validated against current in-stock catalog products and the entered budget. Without a key, the PC Builder returns a clearly labeled catalog-based preview when a compatible in-budget build exists. Restrict the key to the Gemini API.
+Fill `backend/.env` from `backend/.env.example` (see Security notes).
+Products load from the backend (240 seeded products).
 
 ### Enable Firebase Auth (your own project)
-1. Firebase Console → create project → Authentication → enable Email/Password and Google.
+
+1. Firebase Console → create project → Authentication → enable
+   Email/Password and Google.
 2. Project settings → copy web config into `frontend/.env` as `VITE_FIREBASE_*`.
-3. Generate a service-account key and put `FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY` in the backend environment for customer token verification and admin Google sign-in. Set a strong `JWT_SECRET` too. Never share/commit real keys publicly or put the service-account key in the frontend.
-4. Add the local hostname (`localhost`, and `127.0.0.1` if you use it) and deployed hostname to Firebase Console → Authentication → Settings → Authorized domains.
+3. (Optional, for server verification) Generate a service-account key and put
+   `FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY` in
+   `backend/.env`. Never share/commit real keys publicly. Firebase admins
+   need the custom claim `admin: true` — an email containing "admin"
+   grants nothing.
 
 ### Enable real MongoDB
-Install/start MongoDB locally or use MongoDB Atlas, set `MONGODB_URI` in `backend/.env`, restart backend. First start auto-seeds 20 products. Or run `npm run seed` in backend.
 
-## Deploy the full app on Vercel
-The frontend and API are deployed from one Vercel project. In Vercel Project Settings, set **Root Directory** to the repository root (`.`), then redeploy. The root `vercel.json` installs both apps, builds the Vite frontend, routes `/api/*` to the Express function, and sends frontend routes to the SPA.
+Use MongoDB Atlas (or local MongoDB), set `MONGODB_URI` in `backend/.env`,
+restart the backend. First start auto-syncs the 240 products, or run
+`npm run seed` in `backend/`.
 
-Set these variables in the Vercel project's Production environment (and Preview if needed):
-- `MONGODB_URI` — MongoDB Atlas connection string; required for persistent users, products, and orders.
-- `JWT_SECRET` — a long, random secret for backend-issued tokens.
-- `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optionally `ADMIN_NAME` — production admin login.
-- `GEMINI_API_KEY` — enables Gemini-generated PC and laptop recommendations; without it, compatible catalog-preview recommendations are used.
-- `VITE_API_URL=/api` and all `VITE_FIREBASE_*` values — frontend build-time settings.
-- `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` — required for the backend to verify Firebase customer tokens.
+## Tests
 
-In Firebase Console, open **Authentication → Settings → Authorized domains** and add the deployed hostname (for example, `techshop-psi-wine.vercel.app`). Add each preview hostname too if you use Firebase sign-in there. These are Firebase project settings and cannot be changed by this code.
+```bash
+cd backend && npm test   # catalog + security regression tests
+cd ../frontend && npm run build
+```
+
+## Security notes
+
+- **Roles are server-side only.** Register/demo login always create a
+  *customer*; admin comes only from the env admin login, a DB user with
+  `role: 'admin'`, or a Firebase `admin: true` custom claim. Every admin
+  API route is behind `requireAuth + requireAdmin`; the admin page also
+  refuses non-admin users, but the API is the real boundary.
+- **Orders / IDOR:** there is no `GET /orders/:id`. Customers list only
+  their own orders (`GET /orders/my`, filtered by their user id); the full
+  order list and status changes are admin-only. Order prices and totals are
+  recomputed on the server from the catalog — client-sent prices are ignored.
+- **Validation:** all request bodies/queries are type-checked and
+  length/range-limited on the server (also blocks NoSQL operator objects
+  like `{"$gt":""}`); product creation uses a field whitelist; image
+  uploads accept only WebP/JPEG/PNG data URLs under a size cap (no SVG),
+  or plain http(s) URLs.
+- **Rate limiting:** auth endpoints 10 attempts / 15 min / IP, feedback and
+  writes limited too. This is in-memory (single instance) — on
+  multi-instance/serverless hosting also enable the platform rate limit or
+  a shared store, and set `TRUST_PROXY=1` behind a trusted proxy.
+- **CORS:** exact origin allowlist from `CLIENT_URL` (comma-separated),
+  no wildcard. API sends basic security headers; errors are generic.
+- **Secrets:** `.env` files are git-ignored and must never be committed or
+  pasted into chat/screenshots. Set a long random `JWT_SECRET` (32+ chars)
+  and a strong unique `ADMIN_PASSWORD` in the hosting env. Rotate any key
+  that was ever shared. `VITE_FIREBASE_*` web config is public by design —
+  protect it with Firebase rules / API-key restrictions, not secrecy.
+- **Known limits / next steps:** JWT is stored in `localStorage` (keep XSS
+  surface at zero; consider httpOnly cookies + CSRF tokens for a real
+  launch), no email verification / password reset yet, no audit log,
+  in-memory demo store is not for production data.
 
 ## Project structure
+
 ```
 backend/src/{config,models,controllers,routes,middleware,utils,data}
-frontend/src/{components,pages,context,services,hooks}
+backend/test/            # node:test suites (catalog + security)
+frontend/src/{components,pages,context,services}
 ```
-The root `Media/` directory contains the TechShop logo variants and is exposed as Vite's public asset directory.
-# techshop
+
+## Changelog
+
+### 2026-12-30 — Reel bundle: micro-interactions + performance (safe subset)
+- Search: input expands on focus; live search debounced (400 ms) so typing
+  does not fire a navigation per keystroke.
+- Skeleton loaders with shimmer on Home, Shop, Orders, Product details and
+  PC Builder, sized to the final layout (no blank page, no layout shift).
+- Images: lazy-load + async decoding everywhere, reserved aspect-ratio boxes
+  (card/details/cart), Unsplash images served right-sized as WebP
+  (`imgUrl` helper; admin-uploaded data URLs untouched).
+- Empty states with a next action on Shop (clear filters), Cart, Wishlist,
+  Orders and Home featured.
+- Button-to-progress + success check: checkout, login/register/Google/demo,
+  feedback, review post, admin add-product show spinner/disabled while busy;
+  Add to Cart flips to "✓ Added"; toast slides in with a check badge.
+- Error shake on failed login/feedback/checkout validation; cart/result
+  count number-pop; wishlist heart pop; category/admin tab pill transitions;
+  product cards pop-in with a short stagger; admin KPI count-up and animated
+  sales bars; admin delete now needs a second confirming click.
+- Accessibility: `prefers-reduced-motion` disables stagger/shimmer/shake/pop;
+  visible `:focus-visible` rings; aria-live toast, aria-busy on busy buttons.
+- Skipped on purpose (would hurt this shop / free single-instance hosting):
+  Redis, load balancer, circuit breaker, horizontal scaling, Brotli (host
+  handles compression), CAPTCHA/bot friction, httpOnly-cookie auth rewrite,
+  glitch/impact-shake/confetti/liquid-heart/magnetic/tilt on frequent
+  shopping actions.
+- This ZIP (`techshop-reel-bundle-2026-12-30.zip`) is cumulative: it contains
+  every file from `techshop-security-readme-update.zip` and
+  `techshop-products-upload-update.zip` (current source versions) plus the
+  files above — it supersedes both older ZIPs. Push only this one.
+- **Before pushing:** set a strong `ADMIN_PASSWORD` and long `JWT_SECRET`
+  (plus `ADMIN_EMAIL`, exact `CLIENT_URL`) in the hosting env — the critical
+  2026-12-29 admin-escalation fix is included and the old default admin
+  password no longer works.
+
+### 2026-12-29 — Security audit fixes + README rule
+- **Critical:** demo login and register could mint an *admin* token when the
+  email contained "admin" — both are now always customer-only.
+- Removed the hard-coded fallback admin password and the demo admin
+  credential shown on the admin login page; admin login is env-only with a
+  generic error message.
+- Removed the known JWT fallback secret (ephemeral secret + warning when
+  `JWT_SECRET` is unset), pinned HS256, shortened token life to 1 day.
+- Added rate limiting on auth/feedback/write endpoints, CORS origin
+  allowlist, API security headers, generic error responses.
+- Server-side validation everywhere (types/lengths/ranges, NoSQL-injection
+  guard), product field whitelist, stricter image data-URL guard.
+- Orders: server-recomputed prices/totals + stock check, validated status
+  updates that also work in MongoDB mode; order IDOR surface confirmed
+  closed (no by-id endpoint, ownership-filtered list, admin-only full list).
+- Added `.gitignore` for `.env`/`node_modules`/`dist`, placeholder-only
+  `.env.example`, security regression tests, and this README update
+  (240 products, image upload, live link, setup, security notes).
+- **Before deploying this update:** set a strong `ADMIN_PASSWORD` (and
+  `ADMIN_EMAIL`, long `JWT_SECRET`, exact `CLIENT_URL`) in the hosting env
+  and rotate any previously shared keys — the old default admin password
+  no longer works.
+
+### Earlier (v2)
+- 240-product catalog (12 categories × 20) with slug sync on boot.
+- Admin direct image upload (browser resize to WebP data URL).
+- Separate customer/admin logins, admin dashboard tabs (overview, products,
+  orders, reviews, feedback, add product), reviews + feedback pages.
+- White + ocean-blue glassmorphism UI, Poppins font.

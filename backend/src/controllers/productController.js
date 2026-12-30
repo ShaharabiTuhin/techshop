@@ -1,35 +1,61 @@
 import Product from '../models/Product.js'; import {dbConnected} from '../config/db.js'; import {mem} from '../utils/store.js';
+import {isStr,cleanStr,isIntIn,isNumIn} from '../utils/validate.js';
+const CATEGORIES=['laptop','processor','graphics-card','motherboard','ram','storage','monitor','router','cctv','printer','gadget','office'];
+const strParam=(v)=>typeof v==='string'?v.slice(0,200):'';
 export async function listProducts(req,res){
-  const {q='',category='',brand='',sort='',featured}=req.query;
+  const q=strParam(req.query.q),category=strParam(req.query.category),brand=strParam(req.query.brand),
+        sort=strParam(req.query.sort),featured=req.query.featured;
   let items = dbConnected ? await Product.find().lean() : [...mem.products];
   if(featured==='true') items=items.filter(p=>p.featured);
   if(category) items=items.filter(p=>p.category===category);
-  if(brand) items=items.filter(p=>p.brand.toLowerCase()===brand.toLowerCase());
+  if(brand) items=items.filter(p=>(p.brand||'').toLowerCase()===brand.toLowerCase());
   if(q) items=items.filter(p=>(p.name+' '+p.brand+' '+p.category).toLowerCase().includes(q.toLowerCase()));
   if(sort==='price-low') items.sort((a,b)=>a.price-b.price); if(sort==='price-high') items.sort((a,b)=>b.price-a.price); if(sort==='popular') items.sort((a,b)=>b.sold-a.sold);
   res.json({count:items.length,products:items});
 }
 export async function getProduct(req,res){
-  const item = dbConnected ? await Product.findOne({slug:req.params.slug}).lean() : mem.products.find(p=>p.slug===req.params.slug);
+  const slug=strParam(req.params.slug);
+  const item = dbConnected ? await Product.findOne({slug}).lean() : mem.products.find(p=>p.slug===slug);
   if(!item) return res.status(404).json({message:'Product not found'}); res.json(item);
 }
+const MAX_IMAGE_CHARS=600000; // ~450KB binary - resized uploads are far below this
+function imageError(image){
+  if(!image) return null;
+  if(typeof image!=='string') return 'Image must be a URL or uploaded image';
+  if(image.startsWith('data:')){
+    const m=image.match(/^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/);
+    if(!m) return 'Only WebP/JPEG/PNG image uploads are allowed'; // SVG/data:text/html etc. rejected
+    if(image.length>MAX_IMAGE_CHARS) return 'Image too large after resize - please use a smaller image';
+    return null;
+  }
+  if(image.length>2048) return 'Image URL is not valid';
+  try{ const u=new URL(image); if(!['http:','https:'].includes(u.protocol)||u.username||u.password) return 'Image URL is not valid'; }
+  catch{ return 'Image URL is not valid'; }
+  return null;
+}
 export async function createProduct(req,res){
-  if(dbConnected){ const p=await Product.create(req.body); return res.status(201).json(p); }
-  const p={_id:String(Date.now()),id:String(Date.now()),rating:4.5,reviews:0,sold:0,...req.body,slug:(req.body.name||'product').toLowerCase().replace(/[^a-z0-9]+/g,'-')}; mem.products.unshift(p); res.status(201).json(p);
+  const b=req.body||{};
+  const imgErr=imageError(b.image); if(imgErr) return res.status(400).json({message:imgErr});
+  // Whitelist + validate: never pass req.body straight into the model
+  // (mass assignment could set rating/sold/featured/slug).
+  const name=cleanStr(b.name,160), brand=cleanStr(b.brand,80), category=cleanStr(b.category,40);
+  const price=b.price, stock=b.stock??0, oldPrice=(b.oldPrice===null||b.oldPrice===undefined||b.oldPrice==='')?null:b.oldPrice;
+  if(!isStr(name,2,160)||!CATEGORIES.includes(category)||!isNumIn(price,1,10000000)||
+     !isIntIn(stock,0,100000)||(oldPrice!==null&&!isNumIn(oldPrice,1,10000000)))
+    return res.status(400).json({message:'Valid name, category, price and stock are required'});
+  const slugBase=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'product';
+  const data={slug:`${slugBase}-${Date.now().toString(36)}`,name,category,brand,price,oldPrice,stock,
+    image:typeof b.image==='string'?b.image:'',shortDescription:cleanStr(b.shortDescription,1000),
+    featured:false,rating:4.5,reviews:0,sold:0,warranty:cleanStr(b.warranty,120),emiAvailable:Boolean(b.emiAvailable)};
+  if(dbConnected){ const p=await Product.create(data); return res.status(201).json(p); }
+  const p={_id:'p'+Date.now(),id:'p'+Date.now(),...data}; mem.products.unshift(p); res.status(201).json(p);
 }
 export async function deleteProduct(req,res){
-  if(dbConnected) await Product.findByIdAndDelete(req.params.id); else mem.products=mem.products.filter(p=>String(p._id)!==req.params.id&&String(p.id)!==req.params.id);
-  res.json({message:'Deleted'});
-}
-
-export async function updateProduct(req,res){
+  const id=req.params.id;
+  if(!isStr(id,1,64)) return res.status(400).json({message:'Invalid product id'});
   if(dbConnected){
-    const p=await Product.findByIdAndUpdate(req.params.id,req.body,{new:true,runValidators:true});
-    if(!p) return res.status(404).json({message:'Product not found'});
-    return res.json(p);
-  }
-  const index=mem.products.findIndex(p=>String(p._id)===req.params.id||String(p.id)===req.params.id);
-  if(index<0) return res.status(404).json({message:'Product not found'});
-  mem.products[index]={...mem.products[index],...req.body};
-  res.json(mem.products[index]);
+    if(!/^[a-f0-9]{24}$/i.test(id)) return res.status(404).json({message:'Product not found'});
+    await Product.findByIdAndDelete(id);
+  } else mem.products=mem.products.filter(p=>String(p._id)!==id&&String(p.id)!==id);
+  res.json({message:'Deleted'});
 }
