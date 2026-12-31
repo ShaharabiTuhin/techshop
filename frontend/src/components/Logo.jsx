@@ -1,17 +1,6 @@
-// Tuhin's own designed logo image (see logoData.js — embedded data URI
-// generated from frontend/public/logo.png). Used in header AND footer.
-// Do not replace with a recreated SVG/text lockup.
-import logoData from './logoData';
-
-export default function Logo({ className = '' }) {
-  return (
-    <img
-      className={`brand-logo ${className}`}
-      src={logoData}
-      alt="TechShop BD"
-      width="800"
-      height="185"
-      decoding="async"
-    />
-  );
+// Thin wrapper over BrandLogo (his actual Media/TechShop_*.png assets).
+// Kept so existing imports keep working; no recreated logo here.
+import BrandLogo from './BrandLogo';
+export default function Logo({variant='dark',className=''}){
+  return <BrandLogo variant={variant} className={className}/>;
 }

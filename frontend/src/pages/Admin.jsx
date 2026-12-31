@@ -1,10 +1,10 @@
-import {useEffect,useMemo,useState} from 'react'; import {api,fmt,productsOf} from '../services/api'; import {useShop} from '../context/ShopContext'; import {Link} from 'react-router-dom';
+import {useEffect,useMemo,useState} from 'react'; import {api,fmt,productsOf} from '../services/api'; import {useShop} from '../context/ShopContext'; import {Link} from 'react-router-dom'; import OffersAdmin from '../components/OffersAdmin';
 function CountUp({value,money}){ const [n,setN]=useState(0);
   useEffect(()=>{ const target=+value||0; if(matchMedia('(prefers-reduced-motion: reduce)').matches){setN(target); return;}
     let raf; const t0=performance.now(); const tick=t=>{const k=Math.min(1,(t-t0)/700); setN(Math.round(target*(1-Math.pow(1-k,3)))); if(k<1) raf=requestAnimationFrame(tick);};
     raf=requestAnimationFrame(tick); return ()=>cancelAnimationFrame(raf); },[value]);
   return <>{money?fmt(n):n.toLocaleString()}</>; }
-const CATS=['laptop','processor','graphics-card','motherboard','ram','storage','monitor','router','cctv','printer','gadget','office'];
+const CATS=['laptop','processor','graphics-card','motherboard','ram','storage','psu','case','monitor','router','cctv','printer','gadget','office'];
 export default function Admin(){
   const {user}=useShop(); const [tab,setTab]=useState('overview'); const [stats,setStats]=useState(null); const [orders,setOrders]=useState([]); const [products,setProducts]=useState([]); const [reviews,setReviews]=useState([]); const [feedback,setFeedback]=useState([]); const [msg,setMsg]=useState('');
   const [f,setF]=useState({name:'',category:'laptop',brand:'',price:'',oldPrice:'',stock:'',image:'',shortDescription:''});
@@ -40,7 +40,7 @@ export default function Admin(){
   if(!user || user.role!=='admin') return <main><h1>Admin only</h1><p>This area is for the store admin. <Link to="/admin/login">Admin Login →</Link></p></main>;
   return <main><div className="row" style={{justifyContent:'space-between'}}><div><span className="pill">🛡️ Business Dashboard</span><h1>Admin — Monitor Your Whole Business</h1></div><Link className="btn" to="/shop">View Store →</Link></div>
   {msg&&<p className="alert ok">{msg}</p>}
-  <div className="tabs">{[['overview','📊 Overview'],['products','📦 Products (Category-wise)'],['orders','🧾 Orders & Sales'],['reviews','⭐ Reviews'],['feedback','💬 Feedback'],['add','➕ Add Product']].map(([k,l])=><button key={k} className={'tab'+(tab===k?' on':'')} onClick={()=>setTab(k)}>{l}</button>)}</div>
+  <div className="tabs">{[['overview','📊 Overview'],['products','📦 Products (Category-wise)'],['orders','🧾 Orders & Sales'],['reviews','⭐ Reviews'],['feedback','💬 Feedback'],['offers','🎯 Offers & Placement'],['add','➕ Add Product']].map(([k,l])=><button key={k} className={'tab'+(tab===k?' on':'')} onClick={()=>setTab(k)}>{l}</button>)}</div>
 
   {tab==='overview'&&<><div className="kpis">
     <div className="kpi"><b><CountUp value={stats?.revenue||0} money/></b><span>Total Sales Revenue ({stats?.orders||0} orders)</span></div>
@@ -52,13 +52,15 @@ export default function Admin(){
     <div className="panel"><h3>⚠️ Low Stock Alert (below 12)</h3>{stats?.lowStock?.length?stats.lowStock.map(p=><p key={p.name} className="lowstock">{p.name} — only {p.stock} left ({p.category})</p>):<p>All products are well stocked.</p>}</div>
     <div className="panel"><h3>Order Status</h3><p>{Object.entries(stats?.ordersByStatus||{}).map(([k,v])=>`${k}: ${v}`).join(' • ')||'No orders yet in this session'}</p></div></>}
 
-  {tab==='products'&&<div className="panel"><h3>Products by Category</h3>{Object.entries(byCat).map(([cat,list])=><div key={cat}><h4 style={{textTransform:'capitalize',color:'#0369a1'}}>{cat} ({list.length})</h4><table className="admin"><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Sold</th><th></th></tr></thead><tbody>{list.map(p=><tr key={p.slug}><td>{p.name}</td><td>{fmt(p.price)}</td><td className={p.stock<12?'lowstock':''}>{p.stock}</td><td>{p.sold}</td><td><button className="linkbtn" onClick={()=>del(p._id||p.id)}>{confirmDel===(p._id||p.id)?'Click again to confirm delete':'Delete'}</button></td></tr>)}</tbody></table></div>)}</div>}
+  {tab==='products'&&<div className="panel"><h3>Products by Category</h3>{Object.entries(byCat).map(([cat,list])=><div key={cat}><h4 style={{textTransform:'capitalize',color:'#0066f5'}}>{cat} ({list.length})</h4><table className="admin"><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Sold</th><th></th></tr></thead><tbody>{list.map(p=><tr key={p.slug}><td>{p.name}</td><td>{fmt(p.price)}</td><td className={p.stock<12?'lowstock':''}>{p.stock}</td><td>{p.sold}</td><td><button className="linkbtn" onClick={()=>del(p._id||p.id)}>{confirmDel===(p._id||p.id)?'Click again to confirm delete':'Delete'}</button></td></tr>)}</tbody></table></div>)}</div>}
 
   {tab==='orders'&&<div className="panel"><h3>Orders & Sales ({orders.length}) — Revenue {fmt(stats?.revenue||0)}</h3>{orders.length?orders.map(o=><div key={o._id} className="order"><b>{o.email}</b> — {fmt(o.total)} — <b>{o.status}</b><p className="muted">{o.items?.map(i=>i.name).join(', ')} • {o.payment} • {o.phone}</p><div className="row">{['Pending','Confirmed','Delivered','Cancelled'].map(s=><button key={s} className="btn ghost" onClick={()=>setStatus(o._id,s)}>{s}</button>)}</div></div>):<p className="muted">No orders yet. Orders placed by customers will appear here with sales totals.</p>}</div>}
 
   {tab==='reviews'&&<div className="panel"><h3>Customer Reviews ({reviews.length})</h3>{reviews.length?reviews.map(r=><div key={r._id} className="review"><b>{'★'.repeat(r.rating)}{'☆'.repeat(5-r.rating)}</b> — <b>{r.userName}</b> on <b>{r.productName}</b><p>{r.comment}</p><small className="muted">{r.email} • {new Date(r.createdAt).toLocaleDateString()}</small></div>):<p>No reviews yet.</p>}</div>}
 
   {tab==='feedback'&&<div className="panel"><h3>Customer Feedback ({feedback.length})</h3>{feedback.length?feedback.map(x=><div key={x._id} className="review"><b>{x.name}</b> — <span className="pill">{x.topic}</span><p>{x.message}</p><small className="muted">{x.email} • {new Date(x.createdAt).toLocaleDateString()}</small></div>):<p>No feedback yet.</p>}</div>}
+
+  {tab==='offers'&&<OffersAdmin products={products}/>}
 
   {tab==='add'&&<form className="panel" onSubmit={add}><h3>Add Product — Category-wise</h3><div className="grid" style={{gridTemplateColumns:'1fr 1fr'}}><label>Category<select value={f.category} onChange={e=>setF({...f,category:e.target.value})} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)',marginTop:6}}>{CATS.map(c=><option key={c}>{c}</option>)}</select></label>
   {['name','brand','price','oldPrice','stock','shortDescription'].map(k=><label key={k} style={{textTransform:'capitalize'}}>{k}<input required={['name','price'].includes(k)} value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)',marginTop:6}}/></label>)}

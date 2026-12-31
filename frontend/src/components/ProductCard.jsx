@@ -1,4 +1,4 @@
-import {Link} from 'react-router-dom'; import {useEffect,useRef,useState} from 'react'; import {fmt,imgUrl} from '../services/api'; import {useShop} from '../context/ShopContext'; import {iconData} from './logoData';
+import {Link} from 'react-router-dom'; import {useEffect,useRef,useState} from 'react'; import {fmt,imgUrl} from '../services/api'; import {useShop} from '../context/ShopContext'; import {iconData} from './brandAssets';
 export default function ProductCard({p,index=0}){
   const {addCart,toggleWish,toggleCompare,wish}=useShop(); const saved=wish.some(x=>x.slug===p.slug);
   const off=p.oldPrice?Math.round((1-p.price/p.oldPrice)*100):0;
@@ -10,10 +10,11 @@ export default function ProductCard({p,index=0}){
     <Link to={`/product/${p.slug}`}><span className="card-img">{imgOk&&p.image?<img src={imgUrl(p.image,640)} alt={p.name} width="640" height="420" loading="lazy" decoding="async" onError={()=>setImgOk(false)}/>:<span className="card-img-placeholder"><img src={iconData} alt="TechShop BD" width="120" height="120" loading="lazy"/></span>}</span><h3>{p.name}</h3></Link>
     <p className="muted">{p.shortDescription}</p><div className="stars">★ {p.rating} <span>({p.reviews} reviews) • {p.sold} sold</span></div>
     <div className="price">{fmt(p.price)} {p.oldPrice&&<del>{fmt(p.oldPrice)}</del>}</div>
+    <small className="card-emi muted">{p.emiAvailable?`EMI available • ${p.warranty||'Official Warranty'}`:'\u00A0'}</small>
     <div className="row">
       <button className={'btn primary grow'+(added?' btn-done':'')} onClick={add} aria-live="polite">{added?'✓ Added':'Add to Cart'}</button>
       <button className={'btn ghost heart'+(saved?' on':'')} title="Wishlist" aria-label="Toggle wishlist" aria-pressed={saved} onClick={()=>toggleWish(p)}>{saved?'♥':'♡'}</button>
       <button className="btn ghost" title="Compare" aria-label="Toggle compare" onClick={()=>toggleCompare(p)}>⇄</button>
-    </div>{p.emiAvailable&&<small className="muted">EMI available • {p.warranty}</small>}
+    </div>
   </article>;
 }

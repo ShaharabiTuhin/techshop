@@ -77,7 +77,7 @@ table.admin{width:100%;border-collapse:collapse;font-size:14px} table.admin td,t
 /* Button-to-progress + success check */
 .spinner{display:inline-block;width:15px;height:15px;margin-right:8px;vertical-align:-2px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.btn-done{background:linear-gradient(135deg,#059669,#047857)!important}
+.btn-done{background:linear-gradient(135deg,#0090f0,#0066f5)!important}
 @keyframes successPop{0%{transform:scale(.97)}55%{transform:scale(1.015)}100%{transform:scale(1)}}
 .success-pop{animation:successPop .35s ease both}
 /* Error shake */
@@ -91,7 +91,7 @@ table.admin{width:100%;border-collapse:collapse;font-size:14px} table.admin td,t
 .count-pop{display:inline-block;animation:countPop .3s cubic-bezier(.22,1.6,.36,1) both}
 @keyframes countPop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 /* Wishlist heart pop (squash + overshoot, frequent action stays subtle) */
-.heart{transition:transform .15s,color .15s}.heart.on{color:#e11d48}
+.heart{transition:transform .15s,color .15s}.heart.on{color:#0066f5}
 .heart:active{transform:scale(.82)}
 /* Admin bars grow (line-draw feel) + focus visibility (Fitts/Hick: clear targets) */
 .bar-fill{transition:width .7s cubic-bezier(.22,1,.36,1)}
@@ -117,7 +117,7 @@ table.admin{width:100%;border-collapse:collapse;font-size:14px} table.admin td,t
 .btn.ghost:hover{background:#e0f2fe;color:#075985}
 .btn:disabled,.btn[aria-disabled="true"]{opacity:1;cursor:not-allowed;transform:none;box-shadow:none;background:#dbe9f2;background-image:none;color:#52758c;border-color:#b8d2e2}
 .btn.primary:disabled,.btn.dark:disabled{background:#8fc3dd;background-image:none;color:#ffffff;border-color:#8fc3dd}
-.btn-done{background-color:#047857!important;background-image:linear-gradient(135deg,#059669,#047857)!important;color:#ffffff!important;border-color:#047857!important}
+.btn-done{background-color:#0066f5!important;background-image:linear-gradient(135deg,#0090f0,#0066f5)!important;color:#ffffff!important;border-color:#0066f5!important}
 .linkbtn{color:#0369a1;padding:6px 4px;border-radius:8px}
 .linkbtn:hover{color:#075985;text-decoration:underline}
 .tab{background:#ffffff;color:#075985;border-color:#7cc4e8}
@@ -132,7 +132,7 @@ h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
 /* Original logo lockup in header (name-based, cart as the 'h') */
 .logo{display:inline-flex;align-items:center;flex:none;line-height:0}
 .logo img{height:38px;width:auto;display:block}
-.footer-logo{display:inline-flex;background:#ffffff;border-radius:12px;padding:6px 10px;line-height:0}
+.footer-logo{display:inline-flex;background:transparent;padding:0;line-height:0}
 .footer-logo img{height:32px;width:auto;display:block}
 /* Developer info: one line on desktop, clean stack on mobile, no mid-name break */
 .dev-info{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.28);padding-top:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;text-align:center;font-size:14px;color:#e0f2fe}

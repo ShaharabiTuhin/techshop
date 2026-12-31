@@ -1,0 +1,6 @@
+import mongoose from 'mongoose';
+const offerSchema=new mongoose.Schema({
+  id:{type:String,required:true},placement:{type:String,enum:['hero','top-deals','daily-offers','featured','category-banner'],default:'hero'},
+  eyebrow:String,title:String,sub:String,cta:String,to:String,cat:String,image:String,productSlug:String,
+},{timestamps:true});
+export default mongoose.model('Offer',offerSchema);

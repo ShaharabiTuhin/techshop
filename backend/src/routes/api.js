@@ -5,6 +5,7 @@ import {createOrder,myOrders,allOrders,stats,updateOrderStatus} from '../control
 import {productReviews,allReviews,addReview,addFeedback,allFeedback} from '../controllers/reviewController.js';
 import {requireAuth,requireAdmin} from '../middleware/auth.js';
 import {recommendPc} from '../controllers/recommendationController.js';
+import {listOffers,replaceOffers} from '../controllers/offerController.js';
 import {rateLimit} from '../middleware/rateLimit.js';
 const r=Router();
 const authLimit=rateLimit({windowMs:15*60*1000,max:10});   // login/register brute-force guard
@@ -23,6 +24,7 @@ r.post('/orders',requireAuth,writeLimit,createOrder); r.get('/orders/my',require
 r.get('/orders',requireAuth,requireAdmin,allOrders);
 r.patch('/orders/:id/status',requireAuth,requireAdmin,updateOrderStatus);
 r.get('/admin/stats',requireAuth,requireAdmin,stats);
+r.get('/offers',listOffers); r.put('/admin/offers',requireAuth,requireAdmin,replaceOffers);
 r.get('/products/:slug/reviews',productReviews); r.post('/reviews',requireAuth,writeLimit,addReview);
 r.get('/admin/reviews',requireAuth,requireAdmin,allReviews);
 r.post('/feedback',feedbackLimit,addFeedback); r.get('/admin/feedback',requireAuth,requireAdmin,allFeedback);

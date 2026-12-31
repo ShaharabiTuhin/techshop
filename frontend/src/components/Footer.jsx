@@ -4,8 +4,8 @@ import Logo from './Logo';
 export default function Footer(){
   return <footer className="footer tm-footer">
     <div className="tm-foot-brand">
-      <span className="footer-logo"><Logo/></span>
-      <p>Laptop, PC, CCTV, networking and office tech — genuine products, official warranty, fast delivery in all 64 districts.</p>
+      <span className="footer-logo"><Logo variant="dark"/></span>
+      <p>Genuine tech, official warranty, delivery in 64 districts.</p>
       <p className="tm-foot-contact">Hotline <b>16793</b> (9AM–8PM)<br/>Agrabad, Chattogram • Dhaka</p>
     </div>
     <nav aria-label="Popular categories">
@@ -29,7 +29,7 @@ export default function Footer(){
         <li><Link to="/login">Customer login</Link></li>
         <li><Link to="/admin/login">Admin login</Link></li>
       </ul>
-      <p className="tm-foot-note">EMI • Cash on delivery • Warranty claim support</p>
+      
     </nav>
     <div className="dev-info">
       <span>Developed by <b>Gazi Shaharabi Anwar Tuhin</b></span>

@@ -72,6 +72,13 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
   const rams = by('ram'), storages = by('storage').filter(p=>isNVMe(p)||storageGB(p)>=480);
   const gpus = by('graphics-card').filter(p=>!/gt 710|gt 730/.test(name(p)));
   const monitors = by('monitor');
+  const psus = by('psu'), cases = by('case');
+  const psuWatt = p => { const m = name(p).match(/(\d+)\s*w/); return m ? +m[1] : 0; };
+  // Case: sensible mid case within budget share; PSU sized to the GPU tier.
+  const casePick = cases.length ? (cases.find(c=>c.price>=2400 && c.price<=7000) || cases[0]) : null;
+  const psuPick = gpu => { if(!psus.length) return null;
+    const need = gpu ? 550 : 450;
+    return psus.find(p=>psuWatt(p)>=need) || psus[psus.length-1]; };
   if (!cpus.length || !boards.length || !rams.length || !storages.length) return null;
 
   const minRam = ['office','student','general'].includes(purpose) ? 8 : 16;
@@ -94,15 +101,17 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
     const okBoards = boards.filter(b => { const bi=boardInfo(b); return bi.socket===ci.socket && bi.ddr===ci.ddr; }).slice(0,3);
     const okRams = rams.filter(r => ramDDR(r)===ci.ddr && ramGB(r)>=minRam);
     if (!okBoards.length || !okRams.length) continue;
-    const gpuOpts = wantGPU ? gpus : (ci.igpu ? [null] : gpus.slice(0,4));
+    const gpuOpts = wantGPU ? gpus : (ci.igpu ? [null] : gpus.slice(0,4)); // gaming/video/graphics: GPU is mandatory
     if (wantGPU && !ci.igpu && !gpus.length) continue;
     for (const board of okBoards)
     for (const ram of okRams)
     for (const storage of storages)
-    for (const gpu of (wantGPU ? [...gpus, ...(ci.igpu?[null]:[])] : gpuOpts))
+    for (const gpu of gpuOpts)
     for (const monitor of (includeMonitor ? monitors.slice(0,6) : [null])) {
+      const psu = psuPick(gpu);
       const parts = { processor:cpu, motherboard:board, ram, storage,
-        ...(gpu?{'graphics-card':gpu}:{}), ...(monitor?{monitor}:{}) };
+        ...(gpu?{'graphics-card':gpu}:{}), ...(psu?{psu}:{}), ...(casePick?{case:casePick}:{}),
+        ...(monitor?{monitor}:{}) };
       const total = Object.values(parts).reduce((s,p)=>s+p.price,0);
       if (total > budget) continue;
       let score = 0;
@@ -122,10 +131,12 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
       const board = boards.find(b=>{const bi=boardInfo(b);return bi.socket===ci.socket&&bi.ddr===ci.ddr;});
       const ram = rams.find(r=>ramDDR(r)===ci.ddr&&ramGB(r)>=8);
       const storage = storages[0];
-      const gpu = ci.igpu ? null : gpus[0];
+      const gpu = (wantGPU || !ci.igpu) ? gpus[0] : null;
       if (!board||!ram||(!ci.igpu&&!gpu)) continue;
       const monitor = includeMonitor ? monitors[0] : null;
-      const parts = { processor:cpu, motherboard:board, ram, storage, ...(gpu?{'graphics-card':gpu}:{}), ...(monitor?{monitor}:{}) };
+      const psu = psuPick(gpu);
+      const parts = { processor:cpu, motherboard:board, ram, storage, ...(gpu?{'graphics-card':gpu}:{}),
+        ...(psu?{psu}:{}), ...(casePick?{case:casePick}:{}), ...(monitor?{monitor}:{}) };
       const total = Object.values(parts).reduce((s,p)=>s+p.price,0);
       if (!cheap || total < cheap.total) cheap = { parts, total, score:0, cpu, ci, overBudget:true };
     }
@@ -143,7 +154,9 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
   if (parts['graphics-card']) why.push(`${parts['graphics-card'].name} — ${purpose==='gaming'?'budget-এর সবচেয়ে বড় অংশ GPU-তে, FPS-এর জন্য':'editing/render-এ GPU acceleration-এর জন্য'}।`);
   else why.push(`আলাদা graphics card নেই — processor-এর built-in graphics ব্যবহার হবে, খরচ কমবে।`);
   if (parts.monitor) why.push(`Monitor সহ সম্পূর্ণ setup।`);
-  why.push(`আনুমানিক ${watt}W লাগবে — ${psu}W বা তার বেশি ভালো মানের PSU নিন (case + PSU catalog-এ নেই, আলাদা কিনতে হবে)।`);
+  if (parts.psu) why.push(`PSU: ${parts.psu.name} — আনুমানিক ${watt}W load-এর জন্য ${psu}W+ recommended, তাই এটা বাছাই করা।`);
+  else why.push(`আনুমানিক ${watt}W লাগবে — ${psu}W বা তার বেশি ভালো মানের PSU আলাদা কিনতে হবে।`);
+  if (parts.case) why.push(`Casing: ${parts.case.name} — সব part বসবে এমন mid-tower case সহ complete build।`);
   return { ...best, budget, purpose, watt, psu, why,
     remaining: budget - total, fallback: usingFallback };
 }

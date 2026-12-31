@@ -1,3 +1,42 @@
+## Changelog — 2026-12-31 actual brand assets + light logo-blue theme + offers
+- **His actual repo assets now used:** `Media/TechShop_Dark.png` (header),
+  `TechShop_white.png`/`TechShop_light.png` (variants in brandAssets),
+  `TechShop_icon.png` (T placeholder + favicon), embedded as data-URI text
+  modules generated from the real files (binary push/live SPA fallback broke
+  `<img>` before); duplicate recreated logo (`logoData.js`) removed.
+- **Loading = his Lottie** (`frontend/src/assets/techshop-loading.json` via
+  `LoadingAnimation`/`LottiePlayer`, `lottie-react` restored to package.json),
+  logo-pulse fallback if it fails; route progress kept.
+- **One light theme:** blue sampled from his logo (gradient #0030f0–#0090f0,
+  main #0066f5) — light hero/footer/brand cards, no dark navy blocks, stray
+  green/rose removed (tiny semantic warning only). Compact footer, trust
+  strip/clutter trimmed (no features/pages removed).
+- **AI build complete:** GPU mandatory for gaming/video/graphics; new PSU +
+  Case categories (8+8 products, 256 total) included in AI build + PC
+  Builder; backend advisor gaps filled from local picker.
+- **Images by product type:** CCTV indoor/dome/bullet/DVR/NVR/PTZ variants,
+  mouse (not headphones), attendance terminal, NVMe/SATA SSD — visually
+  verified, applied to live products by name/category too.
+- **Shop:** heading shows category label + true count, filters no overlap,
+  pretty category names (no raw slugs), max-price default ৳400,000 so
+  >200k laptops show. Card EMI line above buttons with reserved height;
+  title/desc/stars reserved so buttons align across a row.
+- **Checkbox/radio:** normal 18px everywhere, aligned (Monitor সহ fixed).
+- **Hero:** auto-slides every 3 seconds. **Admin Offers & Placement tab:**
+  add/edit/remove offers, pick product, title/offer text, image, placement
+  (hero / top deals / daily offers / featured / category banner); persisted
+  via backend `GET /offers` + admin `PUT /admin/offers`, localStorage demo
+  fallback with visible note; home sections read placement, defaults kept.
+- Footer developer links verified: stuhin.tech, github.com/ShaharabiTuhin,
+  linkedin.com/in/shaharabi.
+- **Varied product-matched images:** name-keyword → type image pools
+  (mouse/keyboard/headphones/AirPods/speaker/power bank, IP phone/switch/
+  UPS/scanner, mesh vs router, laser vs ink printer, RAM/CPU/board/GPU/
+  monitor/laptop/PSU pools), hash-picked per product so identical pictures
+  don't repeat across many products; no correct image → T placeholder.
+- **Radius scale:** subtle professional 6px controls / 8px buttons+badges /
+  10px cards site-wide (category circles stay circular).
+
 ## Changelog — 2026-12-31 home redesign (inspired, not copied)
 - Home/header/footer redesigned taking **layout ideas only** from Tuhin's own
   older TechMart design image — slim utility bar, clean white header with his

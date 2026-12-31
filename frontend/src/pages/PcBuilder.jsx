@@ -3,7 +3,7 @@ import {api,fmt,productsOf} from '../services/api';
 import {useShop} from '../context/ShopContext';
 import AiPcBuild from '../components/AiPcBuild'; import ErrorBoundary from '../components/ErrorBoundary';
 
-const slots=[['processor','Processor'],['motherboard','Motherboard'],['ram','RAM'],['storage','Storage (SSD)'],['graphics-card','Graphics Card'],['monitor','Monitor']];
+const slots=[['processor','Processor'],['motherboard','Motherboard'],['ram','RAM'],['storage','Storage (SSD)'],['graphics-card','Graphics Card'],['psu','Power Supply (PSU)'],['case','Casing'],['monitor','Monitor']];
 
 export default function PcBuilder(){
   const [items,setItems]=useState([]);

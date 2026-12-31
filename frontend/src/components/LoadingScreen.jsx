@@ -1,9 +1,10 @@
-import logoData from './logoData';
-// Restored loading screen (old version had LoadingAnimation/Lottie): logo + progress, brief, reduced-motion safe via CSS.
+import LoadingAnimation from './LoadingAnimation';
+// His actual Lottie loading animation (frontend/src/assets/
+// techshop-loading.json via LottiePlayer), logo-pulse fallback inside
+// LoadingAnimation if it fails. Route progress bar lives in App.jsx.
 export default function LoadingScreen(){
-  return <div className="loading-screen" role="status" aria-live="polite" aria-label="TechShop BD loading">
-    <img className="loading-logo" src={logoData} alt="TechShop BD" width="260"/>
+  return <div className="loading-screen" aria-label="TechShop BD loading">
+    <LoadingAnimation label="Loading TechShop BD…" size={280}/>
     <div className="loading-bar" aria-hidden="true"><span/></div>
-    <p>Loading TechShop BD…</p>
   </div>;
 }

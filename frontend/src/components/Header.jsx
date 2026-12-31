@@ -24,7 +24,7 @@ export default function Header(){
       </span>
     </div>
     <header className="header tm-header">
-      <Link className="logo" to="/" aria-label="TechShop BD home"><Logo/></Link>
+      <Link className="logo" to="/" aria-label="TechShop BD home"><Logo variant="dark"/></Link>
       <form className="search tm-search" role="search"
         onSubmit={e=>{e.preventDefault(); nav(`/shop?q=${encodeURIComponent(q)}`)}}>
         <svg className="tm-search-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2.4"/><path d="m20 20-3.8-3.8" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"/></svg>

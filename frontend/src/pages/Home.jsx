@@ -5,7 +5,8 @@ import ProductCard from '../components/ProductCard';
 import {ProductSkeletons,EmptyState} from '../components/Skeleton';
 import AiPcBuild from '../components/AiPcBuild';
 import ErrorBoundary from '../components/ErrorBoundary';
-import {iconData} from '../components/logoData';
+import {iconData} from '../components/brandAssets';
+import {fetchOffers,loadLocalOffers,DEFAULT_OFFERS} from '../lib/offers';
 
 /* Home redesign (2026-12-31): layout ideas adapted from Tuhin's own older
    TechMart design — slim utility bar, pill rows, navy hero carousel,
@@ -20,11 +21,6 @@ const CATS=[
   ['Laptop','laptop'],['Monitor','monitor'],['CCTV','cctv'],['Router','router'],
   ['Printer','printer'],['Gadget','gadget'],['Office IT','office'],['Graphics Card','graphics-card'],
 ];
-const SLIDES=[
-  {eyebrow:'Laptop & PC fest',title:'WORK. GAME.\nCREATE.',sub:'Gaming and office laptops with official warranty — EMI from 3 to 36 months.',cta:'Shop laptops',to:'/shop?category=laptop',cat:'laptop'},
-  {eyebrow:'Security packages',title:'CCTV SETUP\nMADE EASY.',sub:'Camera, DVR and installation-ready packages for home, shop and factory.',cta:'See CCTV packages',to:'/shop?category=cctv',cat:'cctv'},
-  {eyebrow:'Build your own',title:'YOUR PC,\nYOUR BUDGET.',sub:'Tell the AI builder your budget and purpose — get a matched parts list in seconds.',cta:'Try AI PC Build',to:'/pc-builder#ai-pc-build',cat:'graphics-card'},
-];
 const offPct=p=>p.oldPrice?Math.round((1-p.price/p.oldPrice)*100):0;
 
 function SectionHead({grey,blue,to}){
@@ -34,23 +30,24 @@ function SectionHead({grey,blue,to}){
   </div>;
 }
 
-function HeroCarousel({all}){
+function HeroCarousel({all,slides}){
+  const SLIDES=slides&&slides.length?slides:DEFAULT_OFFERS;
   const [i,setI]=useState(0); const [paused,setPaused]=useState(false);
   const touchX=useRef(null);
   const go=n=>setI((n+SLIDES.length)%SLIDES.length);
   useEffect(()=>{
     if(paused||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const t=setInterval(()=>setI(v=>(v+1)%SLIDES.length),5200);
+    const t=setInterval(()=>setI(v=>(v+1)%SLIDES.length),3000);
     return ()=>clearInterval(t);
   },[paused]);
-  const imgFor=cat=>all.find(p=>p.category===cat&&p.image)?.image||'';
+  const imgFor=s=>s.image||all.find(p=>p.slug===s.productSlug)?.image||all.find(p=>p.category===s.cat&&p.image)?.image||'';
   return <section className="tm-hero" aria-roledescription="carousel" aria-label="Featured offers"
       onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)}
       onFocus={()=>setPaused(true)} onBlur={()=>setPaused(false)}
       onTouchStart={e=>{touchX.current=e.touches[0].clientX}}
       onTouchEnd={e=>{if(touchX.current==null)return;const d=e.changedTouches[0].clientX-touchX.current;if(Math.abs(d)>42)go(i+(d<0?1:-1));touchX.current=null}}>
     {SLIDES.map((s,n)=>(
-      <article key={s.title} className={'tm-slide'+(n===i?' on':'')} aria-hidden={n!==i}>
+      <article key={s.id||s.title} className={'tm-slide'+(n===i?' on':'')} aria-hidden={n!==i}>
         <div className="tm-slide-copy">
           <span className="tm-eyebrow">{s.eyebrow}</span>
           <h1>{s.title.split('\n').map(l=><span key={l}>{l}</span>)}</h1>
@@ -61,8 +58,8 @@ function HeroCarousel({all}){
           </div>
         </div>
         <div className="tm-slide-media" aria-hidden="true">
-          {imgFor(s.cat)
-            ?<img src={imgUrl(imgFor(s.cat),900)} alt="" width="900" height="620" loading={n===0?'eager':'lazy'} decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
+          {imgFor(s)
+            ?<img src={imgUrl(imgFor(s),900)} alt="" width="900" height="620" loading={n===0?'eager':'lazy'} decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
             :<img src={iconData} alt="" width="220" height="220"/>}
         </div>
       </article>
@@ -70,7 +67,7 @@ function HeroCarousel({all}){
     <button type="button" className="tm-arrow prev" aria-label="Previous offer" onClick={()=>go(i-1)}>‹</button>
     <button type="button" className="tm-arrow next" aria-label="Next offer" onClick={()=>go(i+1)}>›</button>
     <div className="tm-dots" role="tablist" aria-label="Choose offer">
-      {SLIDES.map((s,n)=><button key={s.title} type="button" role="tab" aria-selected={n===i}
+      {SLIDES.map((s,n)=><button key={s.id||s.title} type="button" role="tab" aria-selected={n===i}
         aria-label={`Offer ${n+1}: ${s.eyebrow}`} className={n===i?'on':''} onClick={()=>setI(n)}/>)}
     </div>
   </section>;
@@ -81,15 +78,24 @@ export default function Home(){
   const [all,setAll]=useState([]);
   const [err,setErr]=useState('');
   const [loading,setLoading]=useState(true);
+  const [offers,setOffers]=useState(()=>loadLocalOffers());
   useEffect(()=>{
     api('/products?featured=true').then(d=>setFeatured(productsOf(d))).catch(e=>setErr(e.message)).finally(()=>setLoading(false));
     api('/products').then(d=>setAll(productsOf(d))).catch(()=>setAll(productsOf([])));
+    fetchOffers(api).then(({offers:o})=>setOffers(o)).catch(()=>{});
   },[]);
 
   const deals=useMemo(()=>{
     const pool=(featured.length?featured:all).filter(p=>offPct(p)>0);
     return [...pool].sort((a,b)=>offPct(b)-offPct(a)||b.sold-a.sold).slice(0,8);
   },[featured,all]);
+  const byPlacement=pl=>offers.filter(o=>o.placement===pl);
+  const offerProducts=pl=>byPlacement(pl).map(o=>all.find(p=>p.slug===o.productSlug)).filter(Boolean);
+  const topDeals=useMemo(()=>{ const picked=offerProducts('top-deals');
+    return [...picked,...deals.filter(p=>!picked.some(x=>x.slug===p.slug))].slice(0,8); },[offers,all,deals]);
+  const featuredPicked=offerProducts('featured');
+  const dailyOffers=byPlacement('daily-offers');
+  const bannerOffer=byPlacement('category-banner')[0];
   const brands=useMemo(()=>{
     const count={}; all.forEach(p=>{if(p.brand)count[p.brand]=(count[p.brand]||0)+1});
     return Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,11).map(([b])=>b);
@@ -104,13 +110,8 @@ export default function Home(){
     });
 
   return <main className="tm-home">
-    <HeroCarousel all={all}/>
+    <HeroCarousel all={all} slides={byPlacement('hero')}/>
 
-    <div className="tm-trust" aria-label="Why TechShop BD">
-      <span>✓ Genuine products</span><span>✓ Official warranty</span>
-      <span>✓ EMI available</span><span>✓ Cash on delivery</span>
-      <span className="tm-trust-stat"><CountUp to={240} suffix="+"/> products · <CountUp to={64}/> districts</span>
-    </div>
 
     {brands.length>0&&<nav className="tm-brandrow" aria-label="Shop by brand">
       {brands.map((b,n)=><Link key={b} className={'tm-brandpill'+(n===0?' on':'')} to={`/shop?q=${encodeURIComponent(b)}`}>{b}</Link>)}
@@ -122,7 +123,7 @@ export default function Home(){
     <section aria-label="Featured deals">
       <SectionHead grey="Grab the best deal on" blue="Featured Tech" to="/shop"/>
       {loading?<ProductSkeletons n={8}/>
-        :deals.length?<div className="grid tm-deals">{deals.map((p,i)=><ProductCard key={p.slug} p={p} index={i}/>)}</div>
+        :topDeals.length?<div className="grid tm-deals">{topDeals.map((p,i)=><ProductCard key={p.slug} p={p} index={i}/>)}</div>
         :!err&&<EmptyState title="No featured products yet" text="Check the full shop — new products are added regularly."><Link className="btn primary" to="/shop">Browse all products</Link></EmptyState>}
     </section>
 
@@ -163,7 +164,14 @@ export default function Home(){
     <section aria-label="Daily offers">
       <SectionHead grey="Daily" blue="Offers" to="/shop?sort=popular"/>
       <div className="tm-offers">
-        {CATS.slice(0,6).map(([label,slug])=>{
+        {dailyOffers.length?dailyOffers.slice(0,6).map(o=>{
+          const prod=all.find(p=>p.slug===o.productSlug);
+          const img=o.image||prod?.image||catImg(o.cat); const off=prod?offPct(prod):catOff(o.cat);
+          return <Link key={o.id} className="tm-offer" to={o.to||(prod?`/product/${prod.slug}`:'/shop')}>
+            <span className="tm-offer-media">{img?<img src={imgUrl(img,420)} alt="" width="420" height="300" loading="lazy" decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>:<img src={iconData} alt="" width="110" height="110" loading="lazy"/>}</span>
+            <b>{o.title||prod?.name||o.eyebrow}</b>{off>0&&<span>Up to {off}% off</span>}
+          </Link>;})
+        :CATS.slice(0,6).map(([label,slug])=>{
           const img=catImg(slug); const off=catOff(slug);
           return <Link key={slug} className="tm-offer" to={`/shop?category=${slug}`}>
             <span className="tm-offer-media">
@@ -178,15 +186,15 @@ export default function Home(){
     </section>
 
     <section className="banner">
-      <div><h2>Need IT for your office or garments factory?</h2>
-      <p>CCTV, biometric attendance, networking, PABX and printer setup — one team, complete solution.</p></div>
-      <Link className="btn primary" to="/shop?category=office">Explore Office IT</Link>
+      <div><h2>{bannerOffer?.title||'Need IT for your office or garments factory?'}</h2>
+      <p>{bannerOffer?.sub||'CCTV, biometric attendance, networking, PABX and printer setup — one team, complete solution.'}</p></div>
+      <Link className="btn primary" to={bannerOffer?.to||'/shop?category=office'}>{bannerOffer?.cta||'Explore Office IT'}</Link>
     </section>
 
     <section aria-label="Best selling">
       <SectionHead grey="Customers" blue="Love These" to="/shop?sort=popular"/>
       {loading?<ProductSkeletons n={4}/>
-        :<div className="grid">{[...all].sort((a,b)=>b.sold-a.sold).slice(0,4).map((p,i)=><ProductCard key={p.slug} p={p} index={i}/>)}</div>}
+        :<div className="grid">{(featuredPicked.length?[...featuredPicked,...[...all].sort((a,b)=>b.sold-a.sold).filter(p=>!featuredPicked.some(x=>x.slug===p.slug))]:[...all].sort((a,b)=>b.sold-a.sold)).slice(0,4).map((p,i)=><ProductCard key={p.slug} p={p} index={i}/>)}</div>}
     </section>
   </main>;
 }

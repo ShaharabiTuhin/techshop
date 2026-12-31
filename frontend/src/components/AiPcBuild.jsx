@@ -6,7 +6,7 @@ import { suggestBuild, laptopAlternatives, PURPOSES } from '../lib/aiBuild';
 
 const SLOT_LABEL = {
   processor: 'Processor', motherboard: 'Motherboard', ram: 'RAM',
-  storage: 'Storage (SSD)', 'graphics-card': 'Graphics Card', monitor: 'Monitor',
+  storage: 'Storage (SSD)', 'graphics-card': 'Graphics Card', psu: 'Power Supply (PSU)', case: 'Casing', monitor: 'Monitor',
 };
 
 // AI PC Build Suggestion — original advisor restored: min/max budget, 8 use
@@ -57,8 +57,15 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
       for (const raw of recProducts) { const p = normalizeProduct(raw); if (p && p.category) parts[p.category] = p; }
       const recTotal = Number(rec?.pcBuild?.total) || Object.values(parts).reduce((sum,p)=>sum+p.price,0);
       if (Object.keys(parts).length && recTotal > 0) {
-        setResult({ parts, total: recTotal, budget: max, remaining: max - recTotal,
-          why: [typeof rec.pcBuild.reason==='string'?rec.pcBuild.reason:''].filter(Boolean), fallback: false });
+        // Backend advisor may omit GPU/PSU/case — fill missing slots from
+        // the local compatibility picker so the build is always complete.
+        const local = suggestBuild(products, { budget: max, purpose, includeMonitor: monitor });
+        let total = recTotal; const why = [typeof rec.pcBuild.reason==='string'?rec.pcBuild.reason:''].filter(Boolean);
+        for (const slot of ['graphics-card','psu','case']) {
+          if (!parts[slot] && local?.parts?.[slot]) { parts[slot]=local.parts[slot]; total+=parts[slot].price;
+            why.push(`${SLOT_LABEL[slot]}: ${parts[slot].name} — complete build-এর জন্য যোগ করা হয়েছে।`); }
+        }
+        setResult({ parts, total, budget: max, remaining: max - total, why, fallback: false });
         const recLaptops = Array.isArray(rec?.laptops) ? rec.laptops : [];
         setLaptops(recLaptops.map(l=>{ const p=normalizeProduct(l?.product||l); return p?{product:p,reason:typeof l?.reason==='string'?l.reason:''}:null; }).filter(Boolean));
         setMode(typeof rec.mode==='string' ? rec.mode : 'gemini');
