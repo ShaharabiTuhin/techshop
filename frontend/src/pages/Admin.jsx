@@ -64,7 +64,7 @@ export default function Admin(){
   {['name','brand','price','oldPrice','stock','shortDescription'].map(k=><label key={k} style={{textTransform:'capitalize'}}>{k}<input required={['name','price'].includes(k)} value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)',marginTop:6}}/></label>)}
   <label>Product image (upload, max 5MB — auto-resized)<input type="file" accept="image/*" onChange={pickImage} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)',marginTop:6}}/></label>
   <label>…or image URL<input value={f.image.startsWith('data:')?'':f.image} placeholder="https://…" onChange={e=>{setF({...f,image:e.target.value});setImgInfo('');}} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)',marginTop:6}}/></label></div>
-  {f.image&&<div style={{marginTop:12}}><img src={f.image} alt="Product preview" style={{width:160,height:120,objectFit:'cover',borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)'}}/>{imgInfo&&<p className="muted">{imgInfo}</p>}</div>}
+  {f.image&&<div style={{marginTop:12}}><img src={f.image} alt="Product preview" loading="lazy" decoding="async" style={{width:160,height:120,objectFit:'cover',borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)'}}/>{imgInfo&&<p className="muted">{imgInfo}</p>}</div>}
   <button className="btn primary big" style={{marginTop:14}} disabled={adding} aria-busy={adding}>{adding?<><span className="spinner" aria-hidden="true"/>Adding…</>:`Add Product to ${f.category}`}</button></form>}
   </main>;
 }

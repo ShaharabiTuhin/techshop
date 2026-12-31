@@ -125,6 +125,24 @@ frontend/src/{components,pages,context,services}
 
 ## Changelog
 
+### 2026-12-31 — Button visibility fix, original logo, developer info
+- Buttons: primary/dark buttons now have a solid brand-blue background under
+  the gradient with white text (admin "Add Product" was white-on-light and
+  invisible); secondary/ghost buttons are white with blue text and a visible
+  border; disabled buttons stay clearly visible in a muted blue/grey instead
+  of fading out. Tabs and link buttons got the same contrast pass, and
+  secondary text was darkened for readability (one ocean-blue family).
+- Header now shows the original TechShop BD logo (`frontend/public/logo.png`,
+  name-based with the cart as the 'h' in Shop); also used as favicon and in
+  the footer on a white chip.
+- Footer developer info: Gazi Shaharabi Anwar Tuhin, AI Engineer, with
+  Portfolio/GitHub/LinkedIn links (no phone) — one line on desktop, clean
+  stack on mobile.
+- Security note (unchanged, re-audited): admin APIs stay behind
+  `requireAuth + requireAdmin`; no default admin password; set strong
+  `ADMIN_PASSWORD` + long `JWT_SECRET` in hosting env and rotate any key
+  ever shared. Product/card/cart images remain lazy-loaded.
+
 ### 2026-12-30 — Reel bundle: micro-interactions + performance (safe subset)
 - Search: input expands on focus; live search debounced (400 ms) so typing
   does not fire a navigation per keystroke.
