@@ -19,8 +19,8 @@ export async function createOrder(req,res){
   }
   // Prices/names come from the server catalog - client-sent price/total are
   // ignored, so a tampered cart cannot change what an order costs.
-  const catalog=dbConnected? await Product.find({slug:{$in:[...wanted.keys()]}}).lean()
-                             : mem.products.filter(p=>wanted.has(p.slug));
+  const catalog=dbConnected? await Product.find({slug:{$in:[...wanted.keys()]},deleted:{$ne:true}}).lean()
+                             : mem.products.filter(p=>wanted.has(p.slug)&&!p.deleted);
   const bySlug=new Map(catalog.map(p=>[p.slug,p]));
   const lines=[]; let subtotal=0;
   for(const [slug,qty] of wanted){
@@ -31,10 +31,27 @@ export async function createOrder(req,res){
     subtotal+=p.price*qty;
   }
   const total=subtotal+(subtotal>50000?0:120); // same delivery rule as the cart UI
+  // Sell/order auto-decreases stock server-side (atomic per product in DB
+  // mode: stock>=qty guard, so two buyers cannot oversell the last unit;
+  // partial decrements roll back). sold count rises with it.
+  const reserved=[];
+  const rollback=async()=>{ for(const l of reserved){
+    if(dbConnected) await Product.updateOne({slug:l.slug},{$inc:{stock:l.qty,sold:-l.qty}});
+    else { const p=mem.products.find(x=>x.slug===l.slug); if(p){p.stock+=l.qty; p.sold=Math.max(0,(p.sold||0)-l.qty);} } } };
+  for(const l of lines){
+    if(dbConnected){
+      const r=await Product.findOneAndUpdate({slug:l.slug,deleted:{$ne:true},stock:{$gte:l.qty}},
+        {$inc:{stock:-l.qty,sold:l.qty}},{new:true});
+      if(!r){ await rollback();
+        return res.status(400).json({message:'Not enough stock left: '+l.name}); }
+    } else { const p=mem.products.find(x=>x.slug===l.slug); p.stock-=l.qty; p.sold=(p.sold||0)+l.qty; }
+    reserved.push(l);
+  }
   // paymentStatus is never client-set: bKash/Card are not verified online,
   // so every order starts Unpaid (COD = pay on delivery) until admin confirms.
-  const data={user:{id:String(req.user.id),email:req.user.email},email:req.user.email,items:lines,total,address,phone,payment,paymentStatus:'Unpaid',status:'Pending',createdAt:new Date()};
-  if(dbConnected){ const o=await Order.create(data); return res.status(201).json(o); }
+  const data={user:{id:String(req.user.id),email:req.user.email},email:req.user.email,items:lines,total,address,phone,payment,paymentStatus:'Unpaid',status:'Pending',stockRestored:false,createdAt:new Date()};
+  if(dbConnected){ try{ const o=await Order.create(data); return res.status(201).json(o); }
+    catch(e){ await rollback(); throw e; } }
   const o={_id:'o-'+crypto.randomUUID(),...data}; mem.orders.unshift(o); res.status(201).json(o);
 }
 // Ownership: a customer only ever sees orders whose user.id is their own.
@@ -46,21 +63,45 @@ export async function myOrders(req,res){
   res.json(items);
 }
 export async function allOrders(req,res){ res.json(dbConnected? await Order.find().sort({createdAt:-1}).limit(500).lean() : mem.orders.slice(0,500)); }
+async function adjustStock(items,dir){ // dir -1 reserve, +1 restore
+  const done=[];
+  for(const l of items||[]){
+    if(dbConnected){
+      const filter=dir<0?{slug:l.slug,deleted:{$ne:true},stock:{$gte:l.qty}}:{slug:l.slug};
+      const r=await Product.findOneAndUpdate(filter,{$inc:{stock:dir*l.qty,sold:-dir*l.qty}},{new:true});
+      if(!r){ for(const d of done) await Product.updateOne({slug:d.slug},{$inc:{stock:-dir*d.qty,sold:dir*d.qty}});
+        return false; }
+    } else { const p=mem.products.find(x=>x.slug===l.slug);
+      if(!p) continue; if(dir<0&&p.stock<l.qty){ for(const d of done){const q=mem.products.find(x=>x.slug===d.slug); q.stock-=dir*d.qty; q.sold=Math.max(0,(q.sold||0)+dir*d.qty);} return false; }
+      p.stock+=dir*l.qty; p.sold=Math.max(0,(p.sold||0)-dir*l.qty); }
+    done.push(l);
+  }
+  return true;
+}
 export async function updateOrderStatus(req,res){
   const status=req.body?.status, id=req.params.id;
   if(!STATUSES.includes(status)||!isStr(id,1,64)) return res.status(400).json({message:'Invalid order status'});
+  let o;
   if(dbConnected){
     if(!/^[a-f0-9]{24}$/i.test(id)) return res.status(404).json({message:'Order not found'});
-    const o=await Order.findByIdAndUpdate(id,{status},{new:true}).lean();
-    if(!o) return res.status(404).json({message:'Order not found'});
-    return res.json(o);
+    o=await Order.findById(id); if(!o) return res.status(404).json({message:'Order not found'});
+  } else { o=mem.orders.find(x=>String(x._id)===id);
+    if(!o) return res.status(404).json({message:'Order not found'}); }
+  // Cancelling returns the reserved units to stock exactly once
+  // (stockRestored flag); un-cancelling reserves them again if available.
+  if(status==='Cancelled'&&o.status!=='Cancelled'&&!o.stockRestored){
+    await adjustStock(o.items,+1); o.stockRestored=true;
+  } else if(status!=='Cancelled'&&o.status==='Cancelled'&&o.stockRestored){
+    if(!await adjustStock(o.items,-1))
+      return res.status(400).json({message:'Not enough stock to re-open this order'});
+    o.stockRestored=false;
   }
-  const o=mem.orders.find(x=>String(x._id)===id);
-  if(!o) return res.status(404).json({message:'Order not found'});
-  o.status=status; res.json(o);
+  o.status=status;
+  if(dbConnected) await o.save();
+  res.json(o);
 }
 export async function stats(req,res){
-  const products=dbConnected? await Product.find().lean() : mem.products;
+  const products=(dbConnected? await Product.find().lean() : mem.products).filter(p=>!p.deleted);
   const orders=dbConnected? await Order.find().lean() : mem.orders;
   const byCategory={}; for(const pr of products){ byCategory[pr.category]=byCategory[pr.category]||{products:0,stock:0,inventoryValue:0,soldUnits:0}; const c=byCategory[pr.category]; c.products++; c.stock+=pr.stock||0; c.inventoryValue+=pr.price*(pr.stock||0); c.soldUnits+=pr.sold||0; }
   const byStatus={}; for(const o of orders) byStatus[o.status]=(byStatus[o.status]||0)+1;

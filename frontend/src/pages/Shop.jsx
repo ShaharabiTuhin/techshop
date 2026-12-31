@@ -1,19 +1,20 @@
 import {useEffect,useMemo,useState} from 'react'; import {useSearchParams,Link} from 'react-router-dom';
-import {api,productsOf} from '../services/api'; import ProductCard from '../components/ProductCard';
+import {api,productsOf} from '../services/api'; import ProductCard from '../components/ProductCard'; import {useShop} from '../context/ShopContext';
 import {ProductSkeletons,EmptyState} from '../components/Skeleton';
 
 export const CAT_LABEL={laptop:'Laptop',processor:'Processor','graphics-card':'Graphics Card',motherboard:'Motherboard',ram:'RAM',storage:'Storage (SSD/HDD)',psu:'Power Supply (PSU)',case:'Casing',monitor:'Monitor',router:'Router & Networking',cctv:'CCTV & Security',printer:'Printer',gadget:'Gadget',office:'Office IT'};
 const MAX_PRICE=400000; // above the priciest laptop (৳340,000) so nothing is hidden by default
 
 export default function Shop(){
-  const [sp]=useSearchParams();
-  const [items,setItems]=useState([]); const [cat,setCat]=useState(sp.get('category')||'');
+  const [sp]=useSearchParams(); const {user}=useShop(); const isAdmin=user?.role==='admin';
+  const [items,setItems]=useState(()=>productsOf([])); const [cat,setCat]=useState(sp.get('category')||'');
   const [brand,setBrand]=useState(''); const [sort,setSort]=useState(sp.get('sort')||'');
-  const [min,setMin]=useState(0); const [max,setMax]=useState(MAX_PRICE); const q=sp.get('q')||''; const [loading,setLoading]=useState(true);
+  const [min,setMin]=useState(0); const [max,setMax]=useState(MAX_PRICE); const q=sp.get('q')||''; const [loading,setLoading]=useState(false); const [minText,setMinText]=useState('0'); const [maxText,setMaxText]=useState(String(MAX_PRICE));
   useEffect(()=>{setCat(sp.get('category')||'')},[sp]);
-  useEffect(()=>{ setLoading(true);
+  useEffect(()=>{
     api(`/products?q=${encodeURIComponent(q)}`).then(d=>setItems(productsOf(d)))
       .catch(()=>setItems(productsOf([]))).finally(()=>setLoading(false)); },[q]);
+  useEffect(()=>{setMinText(String(min))},[min]); useEffect(()=>{setMaxText(String(max))},[max]);
   const brands=useMemo(()=>[...new Set(items.map(p=>p.brand).filter(Boolean))].sort(),[items]);
   const shown=useMemo(()=>{ let x=items.filter(p=>
       (!q||(p.name+' '+p.brand+' '+p.category).toLowerCase().includes(q.toLowerCase()))
@@ -37,13 +38,13 @@ export default function Shop(){
         </select></label>
       <fieldset className="price-filter"><legend>Price range (৳)</legend>
         <label>Min price
-          <input type="number" min="0" max={max} step="500" value={min}
-            onChange={e=>setMin(Math.max(0,Math.min(Number(e.target.value)||0,max)))} aria-label="Minimum price"/></label>
+          <input type="number" min="0" step="500" value={minText} inputMode="numeric"
+            onChange={e=>setMinText(e.target.value)} onBlur={()=>setMin(Math.max(0,Math.min(Number(minText)||0,max)))} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} aria-label="Minimum price"/></label>
         <input type="range" min="0" max={MAX_PRICE} step="5000" value={min}
           onChange={e=>setMin(Math.min(Number(e.target.value),max))} aria-label="Minimum price slider"/>
         <label>Max price
-          <input type="number" min={min} max={MAX_PRICE} step="500" value={max}
-            onChange={e=>setMax(Math.min(MAX_PRICE,Math.max(Number(e.target.value)||0,min)))} aria-label="Maximum price"/></label>
+          <input type="number" min="0" step="500" value={maxText} inputMode="numeric"
+            onChange={e=>setMaxText(e.target.value)} onBlur={()=>setMax(Math.min(MAX_PRICE,Math.max(Number(maxText)||MAX_PRICE,min)))} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} aria-label="Maximum price"/></label>
         <input type="range" min="0" max={MAX_PRICE} step="5000" value={max}
           onChange={e=>setMax(Math.max(Number(e.target.value),min))} aria-label="Maximum price slider"/>
         <small>৳{Number(min).toLocaleString('en-IN')} – ৳{Number(max).toLocaleString('en-IN')}</small>
@@ -59,7 +60,8 @@ export default function Shop(){
         <button className="btn ghost" onClick={()=>{setCat('');setBrand('');setSort('');setMin(0);setMax(MAX_PRICE)}}>Clear filters</button>}
     </aside>
     <section className="grow">
-      <h1>{heading} <small>(<span key={shown.length} className="count-pop">{shown.length}</span> products)</small></h1>
+      <div className="shop-heading-row"><h1>{heading} <small>(<span key={shown.length} className="count-pop">{shown.length}</span> products)</small></h1>
+      {isAdmin&&<Link className="btn primary" to={`/admin?add=1${cat?'&category='+encodeURIComponent(cat):''}`}>➕ Add product</Link>}</div>
       {loading?<ProductSkeletons n={8}/>
         :shown.length?<div className="grid">{shown.map((p,i)=><ProductCard key={p.slug} p={p} index={i}/>)}</div>
         :<EmptyState title="No product matched" text="Try a different search word, category, brand or a wider price range.">

@@ -31,6 +31,16 @@ test('admin login has no default password and generic error',async()=>{
   const res=mockRes(); await adminLogin({body:{email:'admin@techshop.bd',password:'wrong-default-password'}},res);
   assert.equal(res.statusCode,401); assert.equal(res.body.message,'Wrong email or password');
 });
+test('public demo-admin credentials never mint a real admin token',async()=>{
+  delete process.env.ADMIN_EMAIL; delete process.env.ADMIN_PASSWORD;
+  const res=mockRes(); await adminLogin({body:{email:'demo.admin@techshop.bd',password:'demo1234'}},res);
+  assert.equal(res.statusCode,401); assert.equal(res.body.token,undefined);
+  // Even a mis-set env matching the public demo pair stays rejected.
+  process.env.ADMIN_EMAIL='demo.admin@techshop.bd'; process.env.ADMIN_PASSWORD='demo1234';
+  const res2=mockRes(); await adminLogin({body:{email:'demo.admin@techshop.bd',password:'demo1234'}},res2);
+  assert.equal(res2.statusCode,401); assert.equal(res2.body.token,undefined);
+  delete process.env.ADMIN_EMAIL; delete process.env.ADMIN_PASSWORD;
+});
 test('order total is recomputed server-side (price tampering ignored)',async()=>{
   const p=mem.products[0];
   const res=mockRes();

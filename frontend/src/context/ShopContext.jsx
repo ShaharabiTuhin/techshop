@@ -1,9 +1,11 @@
+import {normalizeProduct} from '../services/api';
 import {createContext,useContext,useEffect,useMemo,useRef,useState} from 'react';
 const C=createContext(null); export const useShop=()=>useContext(C);
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k))??d;return Array.isArray(d)&&!Array.isArray(v)?d:v}catch{return d}};
 export function ShopProvider({children}){
-  const [cart,setCart]=useState(()=>load('ts_cart',[])); const [wish,setWish]=useState(()=>load('ts_wish',[]));
-  const [compare,setCompare]=useState(()=>load('ts_compare',[])); const [user,setUser]=useState(()=>load('ts_user',null)); const [toast,setToast]=useState('');
+  const norm=(arr,extra={})=>arr.map(p=>{const n=normalizeProduct(p);return n?{...n,...extra,...(p.qty?{qty:p.qty}:{})}:null}).filter(Boolean);
+  const [cart,setCart]=useState(()=>norm(load('ts_cart',[]))); const [wish,setWish]=useState(()=>norm(load('ts_wish',[])));
+  const [compare,setCompare]=useState(()=>norm(load('ts_compare',[]))); const [user,setUser]=useState(()=>load('ts_user',null)); const [toast,setToast]=useState('');
   useEffect(()=>localStorage.setItem('ts_cart',JSON.stringify(cart)),[cart]); useEffect(()=>localStorage.setItem('ts_wish',JSON.stringify(wish)),[wish]); useEffect(()=>localStorage.setItem('ts_compare',JSON.stringify(compare)),[compare]); useEffect(()=>localStorage.setItem('ts_user',JSON.stringify(user)),[user]);
   const toastTimer=useRef(null); const notify=(m,action)=>{setToast(''); requestAnimationFrame(()=>setToast(action?{message:m,action}:m)); clearTimeout(toastTimer.current); toastTimer.current=setTimeout(()=>setToast(''),action?4500:2600)};
   const value=useMemo(()=>({cart,wish,compare,user,setUser,toast,notify,

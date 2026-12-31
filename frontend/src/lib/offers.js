@@ -75,6 +75,12 @@ export function migrateOffers(list){
   let out=(Array.isArray(list)?list:[]).map(clean).filter(Boolean);
   const sony=DEFAULT_OFFERS.find(o=>o.id==='b2');
   out=out.map(o=>(o.id==='b2'&&o.placement==='top-brands'&&/hikvision/i.test(o.brand||o.title))?{...sony}:o);
+  // Hero Sony/PS5 slide must not carry graphics-card copy/image/category.
+  out=out.map(o=>{ if(o.placement!=='hero') return o;
+    const txt=`${o.eyebrow} ${o.title} ${o.brand} ${o.productSlug}`;
+    if(/sony|ps5|playstation/i.test(txt)) return {...o,eyebrow:'PS5 & gaming',title:'SONY PS5\nGAMING READY.',sub:'PlayStation 5 console and gaming accessories with official warranty.',cta:'Shop gaming',to:'/shop?q=Sony',cat:'gadget',brand:'Sony',productSlug:'',image:''};
+    if(/graphics/i.test(txt)&&!/rtx|geforce|radeon|gpu/i.test(txt)) return {...o,cat:'gadget'};
+    return o; });
   const daily=out.filter(o=>o.placement==='daily-offers');
   if(daily.length&&daily.every(o=>!o.productSlug&&OLD_DAILY_LABELS.includes(o.title)))
     out=[...out.filter(o=>o.placement!=='daily-offers'),...DEFAULT_OFFERS.filter(o=>o.placement==='daily-offers')];

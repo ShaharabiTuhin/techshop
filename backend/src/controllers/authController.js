@@ -42,6 +42,10 @@ export async function adminLogin(req,res){
   const email=cleanEmail(req.body?.email), password=req.body?.password;
   if(!isEmail(email)||typeof password!=='string'||!password||password.length>200)
     return res.status(400).json({message:'Valid email and password required'});
+  // Public demo-admin credentials (frontend sandbox) must NEVER mint a real
+  // admin token, even if the hosting env were mis-set to them.
+  if(email==='demo.admin@techshop.bd'&&password==='demo1234')
+    return res.status(401).json({message:'Wrong email or password'});
   // Env admin: only when ADMIN_EMAIL + a real ADMIN_PASSWORD are set in the
   // hosting env. There is NO hard-coded fallback password.
   const ADMIN_EMAIL=cleanEmail(process.env.ADMIN_EMAIL||''), ADMIN_PASSWORD=process.env.ADMIN_PASSWORD||'';

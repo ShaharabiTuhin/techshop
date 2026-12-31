@@ -32,7 +32,7 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
   const [mode, setMode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const { addCart, notify } = useShop();
+  const { addCart, notify, user } = useShop();
   const nav = useNavigate();
 
   useEffect(() => { if (given) setProducts(Array.isArray(given) ? given : []); }, [given]);
@@ -174,7 +174,7 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
             <h3>কেন এই build?</h3>
             <ul>{(result.why || []).map((w, i) => <li key={i}>{w}</li>)}</ul>
             <div className="row">
-              <button className="btn primary big" onClick={addAll}>🛒 Add All to Cart</button>
+              {user?.role!=='admin'&&<button className="btn primary big" onClick={addAll}>🛒 Add All to Cart</button>}
               <button className="btn dark big" onClick={useInBuilder}>Use in PC Builder</button>
             </div>
           </div>

@@ -41,7 +41,7 @@ function HeroCarousel({all,slides}){
     const t=setInterval(()=>setI(v=>(v+1)%SLIDES.length),3000); // hero auto-slide 3s
     return ()=>clearInterval(t);
   },[paused,SLIDES.length]);
-  const imgFor=s=>s.image||all.find(p=>p.slug===s.productSlug)?.image||all.find(p=>p.category===s.cat&&p.image)?.image||'';
+  const imgFor=s=>s.image||all.find(p=>p.slug===s.productSlug)?.image||all.find(p=>p.category===s.cat&&p.image&&!/ps5|playstation/i.test(p.name))?.image||'';
   return <section className="tm-hero" aria-roledescription="carousel" aria-label="Featured offers"
       onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)}
       onFocus={()=>setPaused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setPaused(false)}}
@@ -60,7 +60,7 @@ function HeroCarousel({all,slides}){
         </div>
         <div className="tm-slide-media" aria-hidden="true">
           {imgFor(s)
-            ?<img src={imgUrl(imgFor(s),900)} alt="" width="900" height="620" loading={n===0?'eager':'lazy'} decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
+            ?<img src={imgUrl(imgFor(s),900)} alt="" width="900" height="620" loading={n===0?'eager':'lazy'} decoding="async" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
             :<img src={iconData} alt="" width="220" height="220"/>}
         </div>
       </article>
@@ -126,10 +126,10 @@ function SlideRail({items,kind,label,render}){
 }
 
 export default function Home(){
-  const [featured,setFeatured]=useState([]);
-  const [all,setAll]=useState([]);
+  const [featured,setFeatured]=useState(()=>productsOf([]));
+  const [all,setAll]=useState(()=>productsOf([]));
   const [err,setErr]=useState('');
-  const [loading,setLoading]=useState(true);
+  const [loading,setLoading]=useState(false); // catalog seeded synchronously: no stale/0 flash
   const [offers,setOffers]=useState(()=>loadLocalOffers());
   useEffect(()=>{
     api('/products?featured=true').then(d=>setFeatured(productsOf(d))).catch(e=>setErr(e.message)).finally(()=>setLoading(false));
@@ -163,7 +163,8 @@ export default function Home(){
     const count={}; all.forEach(p=>{if(p.brand)count[p.brand]=(count[p.brand]||0)+1});
     return Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,11).map(([b])=>b);
   },[all]);
-  const catImg=slug=>all.find(p=>p.category===slug&&p.image)?.image||'';
+  const CAT_PIN={laptop:'hp-victus-15-ryzen-5-rtx-4050-gaming',monitor:'samsung-odyssey-g5-27-inch-curved-qhd',cctv:'hikvision-4mp-colorvu-ip-camera',router:'tp-link-archer-ax53-ax3000-wifi-6',printer:'hp-laserjet-pro-m404dn-printer',gadget:'logitech-g102-lightsync-gaming-mouse',office:'zkteco-k40-biometric-attendance-machine','graphics-card':'msi-rtx-4060-ventus-2x-8g-oc'};
+  const catImg=slug=>all.find(p=>p.slug===CAT_PIN[slug])?.image||all.find(p=>p.category===slug&&p.image&&!/ps5|playstation|sony/i.test(p.name))?.image||'';
   const offerCard=o=>{
       const prod=all.find(p=>p.slug===o.productSlug);
       const brand=o.brand||prod?.brand||o.title;
@@ -224,7 +225,7 @@ export default function Home(){
           const img=catImg(slug);
           return <Link key={slug} className="tm-circle" to={`/shop?category=${slug}`}>
             <span className="tm-circle-img">
-              {img?<img src={imgUrl(img,360)} alt="" width="360" height="360" loading="lazy" decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
+              {img?<img src={imgUrl(img,360)} alt="" width="360" height="360" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
                   :<img src={iconData} alt="" width="120" height="120" loading="lazy"/>}
             </span>
             <b>{label}</b><small>{Math.max(n,20)} products</small>
@@ -243,7 +244,7 @@ export default function Home(){
           {off>0&&<span className="tm-brandcard-off">Up to {off}% off</span>}
           <span className="tm-brandcard-media" aria-hidden="true">
             {ps5?<span className="tm-ps5-badge">PS5</span>
-            :img?<img src={imgUrl(img,520)} alt="" width="520" height="380" loading="lazy" decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
+            :img?<img src={imgUrl(img,520)} alt="" width="520" height="380" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
                 :<img src={iconData} alt="" width="140" height="140" loading="lazy"/>}
           </span>
         </Link>)}/>
@@ -257,7 +258,7 @@ export default function Home(){
         const price=prod?.price||o.price;
         const off=Number(o.discountPct)||0; // manual admin discount only
         return <Link className="tm-offer" to={prod?`/product/${prod.slug}`:(o.to||'/shop')}>
-          <span className="tm-offer-media">{img?<img src={imgUrl(img,420)} alt="" width="420" height="300" loading="lazy" decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>:<img src={iconData} alt="" width="110" height="110" loading="lazy"/>}</span>
+          <span className="tm-offer-media">{img?<img src={imgUrl(img,420)} alt="" width="420" height="300" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>:<img src={iconData} alt="" width="110" height="110" loading="lazy"/>}</span>
           <b>{prod?.name||o.title}</b>
           {(prod?.brand||o.brand)&&<small className="tm-offer-brand">{prod?.brand||o.brand}</small>}
           {price>0&&<span className="tm-offer-price">{fmt(price)}</span>}

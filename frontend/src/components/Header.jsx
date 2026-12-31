@@ -37,7 +37,7 @@ export default function Header(){
         <Link to="/pc-builder">PC Builder</Link>
         <Link className="ai-nav" to="/pc-builder#ai-pc-build">🤖 AI PC Build</Link>
         {user?.role==='admin'?<>
-          <Link className="btn primary" to="/admin">Admin Panel</Link>
+          <Link className="btn primary" to="/admin">{user.demo?'👀 Demo Admin Panel':'Admin Panel'}</Link>
           <button className="linkbtn" onClick={()=>{setUser(null); localStorage.removeItem('ts_token')}}>Logout ({user.name?.split(' ')[0]})</button>
         </>:<>
           <Link to="/wishlist">♡ Wish ({wish.length})</Link>

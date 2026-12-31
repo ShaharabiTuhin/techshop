@@ -1,3 +1,7 @@
+## Changelog — 2026-12-31 flatten buttons/cards
+- Button/card vertical padding+height reduced (36px buttons, side padding unchanged), mobile 40px tap target.
+## Changelog — 2026-12-31 UI audit fixes
+- No stale/0-products first paint (catalog seeded synchronously), Sony/PS5 hero slide copy/category sanitised, Compare button full label + selected state, compare page single remove action no duplicate overlap, min/max price typing no longer clamps per keystroke (commit on blur/Enter), one navy solid-or-border with gradients reduced, product images no-referrer + proxy retry before T placeholder, Gigabyte/Dell/Samsung 990 Pro 2TB exact images replaced, category circles pinned to correct models (graphics ≠ PS5), stored cart/wishlist/compare re-normalised so SSD images refresh.
 ## Changelog — 2026-12-31 full first-to-last audit (colour/images/slider/security)
 - One navy only, compact header/category, pill toggles, smooth hero 3s + brand/daily 2s queue slide hover-pause, Daily Offers 18 specific Admin products (cap 20), Top Brands most-sold with Sony PS5 instead of CCTV, visible Compare (card label, header count, /compare table, toast View compare), wishlist/compare remove/change/clear, min+max price filter.
 - 256/256 unique exact-model product images, 0 duplicates; stock field restored.
@@ -546,3 +550,36 @@ frontend/src/{components,pages,context,services}
 - AI PC Build toggles are now true pill switches (button role=switch + track/knob spans, 44x24 track, knob vertically centred, liquid stretch on press) — no native checkbox square box.
 - Price trailing "0" removed: non-manual old price normalises to null (not 0) and cards/details render old price only for manual admin discount.
 - Top Tech Brands / Daily Offers rails slide every 2s (hover/focus/touch pause) even when item count equals the visible window on desktop (3 brands / 6 daily) via wrap-around duplicates, so the visible window always shifts.
+
+- 2026-12-31: Role split — Admin sees Edit product (info/image/price/stock/discount) on cards/details, no cart/wish/compare; customer/guest keep cart/wish/compare. PS5/DualSense forced to Gadget category.
+
+## Changelog — 2026-12-31 (admin add/remove from shop, stock auto-decrease)
+- Admin in Shop: "➕ Add product" button (current category preset in the Add
+  form). Product cards (shop/home/details) for Admin: ✏️ Edit + 🗑 Remove
+  with two-step confirm (Confirm remove / Cancel); customer/guest keep
+  cart/wish/compare. Admin Products table Remove works by slug too.
+- Backend delete validated (admin-only route): accepts Mongo id or slug,
+  rejects malformed ids (400) and unknown products (404, no fake success).
+  Soft delete tombstone (`deleted` flag): seed sync and the frontend
+  fallback catalog cannot resurrect a removed product — `GET /products`
+  returns `deletedSlugs` and the catalog merge excludes them. Removing a
+  catalog-only product creates a validated tombstone for that seed slug.
+- Stock: sell/order auto-decreases stock server-side at order creation
+  (atomic `stock >= qty` guard in DB mode, rollback on partial failure;
+  `sold` rises too). Cancelling an order restores stock exactly once
+  (`stockRestored` flag); un-cancelling re-reserves or fails honestly.
+  Admin can also edit stock manually: inline Stock Set in Admin > Products
+  table, or the Edit product form (PATCH /products/:id, validated 0–100000).
+
+## Changelog — 2026-12-31 (demo admin login)
+- Admin Login page shows a clearly labelled **Demo Admin** box with a
+  **Fill demo info** button. Demo credentials (public, frontend-only):
+  `demo.admin@techshop.bd` / `demo1234`.
+- Demo Admin is a browser-only sandbox: no backend token is issued or sent,
+  the dashboard shows sample orders/reviews/feedback plus the public catalog,
+  and add/edit/remove/stock/discount/order-status changes apply only in that
+  browser — nothing is saved to the live store. A Demo Admin banner stays
+  visible in the dashboard and header.
+- Real admin stays secure: real login still requires the env/DB admin
+  account, and the backend explicitly rejects the public demo credential
+  pair (regression-tested) so it can never mint a real admin token.

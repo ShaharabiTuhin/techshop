@@ -8,6 +8,7 @@ export async function api(path,opts={}){
 // Serve right-sized WebP from Unsplash (admin-uploaded data URLs pass through).
 export const imgUrl=(src,w=640)=>{ if(!src||src.startsWith('data:')||!src.includes('images.unsplash.com')) return src;
   try{ const u=new URL(src); u.searchParams.set('w',String(w)); u.searchParams.set('fm','webp'); u.searchParams.set('q','75'); return u.toString(); }catch{ return src; } };
+export const imgFallback=(src)=>{ if(!src||src.startsWith('data:')) return src; try{const u=new URL(src); return 'https://images.weserv.nl/?url='+encodeURIComponent(u.host+u.pathname+u.search)+'&w=800&output=webp';}catch{return src;} };
 export const specText=(v)=>typeof v==='string'?v:v&&typeof v==='object'?Object.entries(v).map(([k,val])=>`${k}: ${val}`).join(' • '):'';
 // Exact-model product image per catalog slug (256/256 unique, no pooled duplicates).
 // Sources: Star Tech BD / manufacturer / retailer product photos, model-matched,
@@ -21,7 +22,7 @@ const MODEL_IMG={
  "lenovo-ideapad-slim-3-15irh10-core-i5": "https://www.startech.com.bd/image/cache/catalog/laptop/lenovo/ideapad-slim-3-15irh10/ideapad-slim-3-15irh10-01-500x500.webp",
  "asus-vivobook-15-a1504ma-core-5": "https://www.startech.com.bd/image/cache/catalog/laptop/asus/vivobook-15-a1504ma-cool-silver/vivobook-15-a1504ma-cool-silver-01-1200x630.webp",
  "hp-15-fd0909tu-core-5-120u": "https://pricegurubd.com/uploads/mobiles/gallery1-hp-15-fd0909tu-core-5-120u-2650a3.webp",
- "dell-pro-14-essential-core-3-100u": "https://www.creatus.com.bd/image/cache/wp/gj/DELL/Dell-Pro-14-Essential-PV14250-500x500.webp",
+ "dell-pro-14-essential-core-3-100u": "https://smartbd.com/wp-content/uploads/2026/12/Dell-Pro-14-Essential-PV14250.jpg",
  "acer-aspire-5-ryzen-5-7530u": "https://files.refurbed.com/pi/acer-aspire-5-a515-48m-r5-7530u-1704187975.jpg?t=resize&h=630&w=1200",
  "msi-modern-14-core-i5-1235u": "https://itcctv.s3.ap-southeast-1.amazonaws.com/blog/laptop-msi-modern-14-c12mo-660vn-i5-1235u-iris-xe-graphics-ram-16gb-ddr4-ssd-512gb-14-inch-ips-fhd67454828612f8.webp",
  "lenovo-ideapad-slim-3-ryzen-5-40": "https://www.startech.com.bd/image/cache/catalog/laptop/lenovo/ideapad-slim-3-15abr8/ideapad-slim-3-15abr8-arctic-grey-01-500x500.webp",
@@ -74,7 +75,7 @@ const MODEL_IMG={
  "sapphire-pulse-rx-7800-xt-16gb": "https://dinobyte.ar/wp-content/uploads/Vga-Sapphire-Pulse-RX-7800XT-16GB.jpg",
  "asus-dual-rtx-4070-super-12gb": "https://www.expercom.mx/storage/images/Productos/asus-oem/dual-rtx4070s-12g/product-71820.jpg",
  "msi-rtx-4060-ventus-16g-oc": "https://cdn.wasserman.eu/generated/images/s960/6772899/msi-geforce-rtx-4060-ti-ventus-3x-16g-oc-nvidia-geforce-rtx-4060-ti-16-gb",
- "gigabyte-rtx-4070-ti-super-16gb": "https://img.terabyteshop.com.br/produto/g/placa-de-video-gigabyte-nvidia-geforce-rtx-4070-ti-super-gaming-oc-16gb-gddr6x-dlss-ray-tracing-gv-n407tsgaming-oc-16gd_188682.png",
+ "gigabyte-rtx-4070-ti-super-16gb": "https://m.media-amazon.com/images/I/71vPZzrlhTL._AC_SL1500_.jpg",
  "asus-tuf-rtx-4080-super-16gb": "https://cf-images.dustin.eu/cdn-cgi/image/fit=contain,format=auto,quality=75,width=828,fit=contain/image/d2000010011200088/asus-geforce-rtx-4080-super-tuf-gaming-16gb.webp",
  "msi-rtx-5080-inspire-3x-16gb": "https://www.startech.com.bd/image/catalog/graphics-card/msi/geforce-rtx-5080-16g-inspire-3x-oc/geforce-rtx-5080-16g-inspire-3x-oc.webp",
  // motherboard
@@ -137,7 +138,7 @@ const MODEL_IMG={
  "samsung-990-pro-1tb-nvme-ssd": "https://computerassistance.co.uk/wp-content/uploads/2026/03/hdsam-990pro-1tb-hg-600x600.jpg",
  "wd-black-sn850x-1tb-nvme": "https://www.alternate.de/p/1200x630/2/8/WD_Black_SN850X_NVMe_SSD_1_TB@@1862682_3.jpg",
  "crucial-t500-2tb-nvme-ssd": "https://gomagcdn.ro/domains2/mobile-zone.ro/files/product/large/ssd-crucial-t500-2tb-m-2-2280-pcie-nvme-4-0-cu-heatsink-995387.png",
- "samsung-990-pro-2tb-nvme-ssd": "https://androplus.jp/wp/wp-content/uploads/2026/11/samsungssd990pro_dl_4-1024x938.jpg",
+ "samsung-990-pro-2tb-nvme-ssd": "https://ecommerce.datablitz.com.ph/cdn/shop/files/DXXXXXXXXXXXXXXXX.jpg?v=1705735991&width=1200",
  "seagate-ironwolf-4tb-nas-hdd": "https://www.startech.com.bd/image/cache/catalog/hdd/seagate/ironwolf-pro/4tb/ironwolf-pro-4tb-01-500x500.jpg",
  "wd-black-sn850x-4tb-nvme-ssd": "https://raife.jp/wp-content/uploads/2025/03/sn850-4tb_0102_pht-800x800.jpg",
  // monitor
@@ -299,17 +300,17 @@ export const normalizeProduct=(p)=>{ if(!p||typeof p!=='object') return null;
   // Discount is MANUAL only: badge/old price show only when admin set it.
   const discountManual=p.discountManual===true;
   return {...p,slug:String(p.slug||p._id||p.id||p.name||'product'),name:String(p.name||'Product'),
-    category:String(p.category||''),price,discountManual,oldPrice:discountManual&&Number(p.oldPrice)>price?Number(p.oldPrice):null, // null (not 0) so no trailing 0 renders beside price
+    category:/playstation|dualsense|\bps5\b/i.test(String(p.name||'')+' '+String(p.slug||''))?'gadget':String(p.category||''),price,discountManual,oldPrice:discountManual&&Number(p.oldPrice)>price?Number(p.oldPrice):null, // null (not 0) so no trailing 0 renders beside price
     stock:Number(p.stock??1),
     rating:Number(p.rating)||0,reviews:Number(p.reviews)||0,sold:Number(p.sold)||0,
     image:fixImage(p.image,String(p.category||''),String(p.name||''),String(p.slug||'')),shortDescription:typeof p.shortDescription==='string'?p.shortDescription:'',
     specs:specText(p.specs),warranty:typeof p.warranty==='string'?p.warranty:''}; };
 // Full 240 catalog now: live DB products win by slug, fallback fills every segment to 20+.
-export const mergeCatalog=(live)=>{ const seen=new Set(); const out=[];
-  for(const p of (live||[])){ const n=normalizeProduct(p); if(n&&!seen.has(n.slug)){seen.add(n.slug); out.push({...n,_source:'db'});} }
+export const mergeCatalog=(live,deletedSlugs=[])=>{ const seen=new Set(deletedSlugs||[]); const out=[];
+  for(const p of (live||[])){ const n=normalizeProduct(p); if(n&&!p.deleted&&!seen.has(n.slug)){seen.add(n.slug); out.push({...n,_source:'db'});} }
   for(const p of FALLBACK_CATALOG){ const n=normalizeProduct(p); if(n&&!seen.has(n.slug)){seen.add(n.slug); out.push({...n,_source:'catalog',_fallback:true});} }
   return out; };
 export const productsOf=(d)=>{const list=Array.isArray(d?.products)?d.products:Array.isArray(d)?d:Array.isArray(d?.items)?d.items:[];
-  return mergeCatalog(list);};
+  return mergeCatalog(list,Array.isArray(d?.deletedSlugs)?d.deletedSlugs:[]);};
 export const fallbackProduct=(slug)=>{ const p=FALLBACK_CATALOG.find(x=>x.slug===slug); return p?normalizeProduct(p):null; };
 export const fmt=(n)=>'৳'+Number(n||0).toLocaleString('en-IN');

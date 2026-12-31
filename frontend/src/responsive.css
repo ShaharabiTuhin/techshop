@@ -929,3 +929,55 @@ body .tm-header{padding:6px 16px!important;gap:8px 14px!important;min-height:0}
 .authcard.admin input::placeholder{color:#35408c}
 .authcard.admin .btn{background:#fff!important;color:#0a1253!important;border-color:#fff!important}
 .authcard.admin .alert{background:#fff!important;color:#0a1253!important}
+
+/* UI audit fix: ONE navy solid-or-border, gradients reduced */
+body{background:#eef1fd!important;background-image:none!important}
+body main .tm-hero,.tm-hero{background:#0a1253!important;background-image:none!important}
+.tm-footer,body footer.footer.tm-footer{background:#0a1253!important;background-image:none!important}
+.banner{background:#0a1253!important;background-image:none!important}
+.tm-brandcard,.tm-brandcard:nth-child(2),.tm-brandcard:nth-child(3){background:#fff!important;background-image:none!important;border:1.5px solid #0a1253!important}
+.tm-catband,.tm-offers-band,.ai-build{background:#e3e7fa!important;background-image:none!important;border:1px solid #9aa3d9!important}
+.authcard.admin,.auth-visual{background:#0a1253!important;background-image:none!important}
+.tm-ps5-badge{background:#0a1253!important;background-image:none!important}
+.loading-screen{background:#eef1fd!important;background-image:none!important}
+.btn.primary,.tab.on,.topbar{background:#0a1253!important;background-image:none!important}
+.card-img-placeholder{background:#eef1fd!important;background-image:none!important}
+/* Compare button: full label, clear selected state, no truncation */
+.card .row{display:grid!important;grid-template-columns:1fr 44px;gap:8px}
+.card .row .btn.primary{grid-column:1;min-width:0}
+.card .compare-btn{grid-column:1/-1;width:100%!important;flex:none!important;padding:8px 10px!important;font-size:13.5px;white-space:nowrap;overflow:visible;text-overflow:clip}
+.card .compare-btn.on{background:#0a1253!important;color:#fff!important;border-color:#0a1253!important}
+.card .heart{grid-column:2;grid-row:1;width:44px!important}
+/* Compare page: no overlap, single remove action */
+.compare-grid{align-items:start}
+.compare-item{min-width:0;display:grid;gap:8px}
+.compare-item .card{height:100%}
+.compare-remove{width:100%}
+.comparetab th,.comparetab td{overflow-wrap:anywhere;min-width:120px}
+@media(max-width:640px){.compare-grid{grid-template-columns:1fr!important}}
+input[type=range]{accent-color:#0a1253}
+.btn{overflow:hidden}
+
+/* Admin shop/card add-remove (2026-12-31): Edit + Remove, one navy solid/border */
+.admin-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:6px}
+.admin-card-actions .btn{width:100%;min-width:0;padding:10px 6px;white-space:nowrap}
+.admin-card-actions .admin-cancel{grid-column:1/-1}
+.btn.admin-remove{background:#fff!important;color:#0a1253!important;border:1.5px solid #0a1253!important}
+.shop-heading-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.shop-heading-row h1{margin:0}
+
+/* Demo admin login (2026-12-31): clearly labelled, one navy solid/border */
+.demo-admin-box{display:grid;gap:6px;background:#fff;color:#0a1253;border:1.5px dashed #0a1253;border-radius:10px;padding:12px;font-size:14px;text-align:left}
+.demo-admin-box code{font-weight:700;overflow-wrap:anywhere}
+.authcard.admin .btn.demo-fill{background:#0a1253!important;color:#fff!important;border:1.5px solid #0a1253!important;margin-top:4px}
+.demo-admin-banner{background:#0a1253!important;color:#fff!important;border:1.5px solid #0a1253!important;font-weight:600}
+
+/* Flatten buttons/cards (2026-12-31): side margin/padding ok, vertical too much */
+.btn{padding-top:6px!important;padding-bottom:6px!important;min-height:36px!important;line-height:1.2}
+.btn.big{padding-top:8px!important;padding-bottom:8px!important;min-height:40px!important}
+.card .row .btn,.card .compare-btn,.admin-card-actions .btn{padding-top:6px!important;padding-bottom:6px!important;min-height:36px!important}
+.card{padding-top:12px!important;padding-bottom:12px!important;gap:6px}
+.product-card-footer .btn{min-height:36px!important;padding-top:6px!important;padding-bottom:6px!important}
+.tm-header .btn,.tm-header .ai-nav,.tm-cats a{padding-top:5px!important;padding-bottom:5px!important;min-height:34px!important}
+.search .btn,.tm-search .btn{padding-top:0!important;padding-bottom:0!important}
+@media(max-width:640px){.btn{min-height:40px!important;padding-top:8px!important;padding-bottom:8px!important}}

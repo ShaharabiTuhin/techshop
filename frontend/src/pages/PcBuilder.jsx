@@ -11,7 +11,7 @@ export default function PcBuilder(){
   const [loading,setLoading]=useState(true);
   const [pick,setPick]=useState({});
   const [extras,setExtras]=useState([]); // [{id,slug,qty}] extra stock items
-  const {addCart,notify}=useShop();
+  const {addCart,notify,user}=useShop();
 
   useEffect(()=>{
     api('/products').then(d=>{
