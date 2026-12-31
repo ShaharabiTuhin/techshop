@@ -154,6 +154,19 @@ frontend/src/{components,pages,context,services}
 
 ## Changelog
 
+- **2026-12-31 — Tuhin's own designed logo image in header + footer:**
+  the recreated inline SVG lockup is replaced by Tuhin's actual designed
+  logo (`frontend/public/logo.png`, 2735×632). The binary PNG cannot go
+  through the text-only push path and live `/logo.png` returned the SPA
+  fallback HTML (the file was never in the repo), so the logo is embedded
+  as an optimized base64 data URI in
+  `frontend/src/components/logoData.js` (800px wide, palette-optimized,
+  ~11 KB) and `Logo.jsx` renders it as an `<img>` in header and footer
+  (fixed height, auto width, no clipping). Deploy check: live CSS asset
+  hash matches a local build, so Vercel (root = `frontend`, Vite preset)
+  is deploying pushes — earlier "not updating" was deploy delay plus the
+  missing public logo files; no `vercel.json` added (a root one could
+  break the working root-directory setup).
 - **2026-12-31 — Live AI crash + invisible buttons + broken logo fix:**
   root causes found from the live API/CSS — live products carry `specs` as
   an object (rendering it crashed the AI section into the ErrorBoundary),

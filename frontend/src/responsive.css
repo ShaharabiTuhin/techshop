@@ -106,8 +106,8 @@ body{font-family:"Saira",sans-serif;font-optical-sizing:auto;font-variation-sett
 .btn.ghost{background-color:#ffffff!important;color:#0369a1!important}
 .btn:disabled{opacity:1!important;background-color:#8fc3dd!important;background-image:none!important;color:#ffffff!important}
 .tab.on{background-color:#0369a1!important;background-image:linear-gradient(135deg,#0284c7,#0369a1)!important;color:#ffffff!important}
-/* Inline logo: fixed height, auto width, never clipped */
-.brand-logo{display:block;height:38px;width:auto;max-width:190px}
+/* Tuhin's designed logo image (embedded data URI): fixed height, auto width, never clipped */
+.brand-logo{display:block;height:38px;width:auto;max-width:190px;object-fit:contain}
 .logo{display:inline-flex;align-items:center;line-height:0;flex:none}
 .footer-logo{display:inline-flex;background:#ffffff;border-radius:12px;padding:6px 10px;line-height:0}
 .footer-logo .brand-logo{height:32px}
