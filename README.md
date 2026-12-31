@@ -1,3 +1,10 @@
+## Changelog — 2026-12-31 parity restore + image audit + full catalog
+- Restored original Saira font, navy/blue design tokens, loading screen (logo+progress, route progress), animations/micro-interactions (text reveal, card lift, tab underline glide, search expand+clear, count-up stats, button press, toast success check, skeleton, error shake), Laws of UX targets/feedback.
+- Restored Checkout + Profile pages/routes removed earlier; product no/broken image shows TechShop 'T' icon placeholder (old behaviour).
+- Image audit: 99 wrong/dead Unsplash images replaced (CCTV man/woman/phone, RAM bridge/404, printer people, monitor keyboard, office/gadget/storage wrong) in seed + fallback; live wrong-image override by category in normalizeProduct.
+- Full 240 catalog in frontend now: live + fallback merge (live wins by slug) in Shop/Home/category/detail/AI/PC Builder; every segment 20+. Backend seed still needed for real order fulfilment of fallback items; cart shows honest stock/price verification note.
+- Kept crash guards, AI advisor, buttons visible, his logo header/footer, developer info.
+
 # TechShop BD — Tech E-commerce for Bangladesh
 
 Full-stack shop (Star Tech / Ryans style): laptops, PC components, PC Builder,
