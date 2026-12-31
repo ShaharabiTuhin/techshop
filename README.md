@@ -1,3 +1,20 @@
+## Changelog — 2026-12-31 home redesign (inspired, not copied)
+- Home/header/footer redesigned taking **layout ideas only** from Tuhin's own
+  older TechMart design image — slim utility bar, clean white header with his
+  logo + rounded search + sign in/cart, category/brand pill rows, large navy
+  hero carousel (3 TechShop offers, arrows/dots/swipe, auto-advance pauses on
+  hover/focus, reduced-motion respected), grey+blue section headings with
+  underline + View all, deal cards with discount corner badge + price/old
+  price, circular top-category tiles with product image + count, brand
+  showcase cards (HP/Hikvision/Logitech, computed up-to-% off), daily offers
+  grid, strong blue footer columns with working category/service links.
+- **Not copied:** no TechMart layout, text, branding, colours-as-brand or
+  product content reused — TechShop BD categories, copy, Saira font, navy/blue
+  shades, his logo header/footer, T placeholder, loading screen, animations,
+  AI PC Builder section, 240 catalog, developer info and all routes kept.
+- Responsive: hero stacks with bottom arrows/dots on mobile, circles 8→4,
+  offers 6→3→2, deals 4→3→2, footer columns stack; 44px targets, no overlap.
+
 ## Changelog — 2026-12-31 parity restore + image audit + full catalog
 - Restored original Saira font, navy/blue design tokens, loading screen (logo+progress, route progress), animations/micro-interactions (text reveal, card lift, tab underline glide, search expand+clear, count-up stats, button press, toast success check, skeleton, error shake), Laws of UX targets/feedback.
 - Restored Checkout + Profile pages/routes removed earlier; product no/broken image shows TechShop 'T' icon placeholder (old behaviour).
