@@ -1,7 +1,8 @@
 import {useEffect,useState} from 'react';
 import {api,fmt,productsOf} from '../services/api';
 import {useShop} from '../context/ShopContext';
-import AiPcBuild from '../components/AiPcBuild'; import ErrorBoundary from '../components/ErrorBoundary';
+import AiPcBuild from '../components/AiPcBuild';
+import ProductCombobox from '../components/ProductCombobox'; import ErrorBoundary from '../components/ErrorBoundary';
 
 const slots=[['processor','Processor'],['motherboard','Motherboard'],['ram','RAM'],['storage','Storage (SSD)'],['graphics-card','Graphics Card'],['psu','Power Supply (PSU)'],['case','Casing'],['monitor','Monitor']];
 
@@ -9,6 +10,7 @@ export default function PcBuilder(){
   const [items,setItems]=useState([]);
   const [loading,setLoading]=useState(true);
   const [pick,setPick]=useState({});
+  const [extras,setExtras]=useState([]); // [{id,slug,qty}] extra stock items
   const {addCart,notify}=useShop();
 
   useEffect(()=>{
@@ -34,8 +36,15 @@ export default function PcBuilder(){
   },[]);
 
   const chosen=slots.map(([s])=>pick[s]).filter(Boolean);
-  const total=chosen.reduce((sum,p)=>sum+p.price,0);
-  const watt=chosen.length*65+150;
+  const extraRows=extras.map(e=>({...e,product:items.find(p=>p.slug===e.slug)||null}));
+  const extraChosen=extraRows.filter(e=>e.product);
+  const total=chosen.reduce((sum,p)=>sum+p.price,0)
+    +extraChosen.reduce((sum,e)=>sum+e.product.price*e.qty,0);
+  const wattOf=p=>({monitor:40,gadget:10,router:10,cctv:15,printer:30,office:20}[p.category]??25);
+  const watt=chosen.length*65+150+extraChosen.reduce((sum,e)=>sum+wattOf(e.product)*e.qty,0);
+  const addExtra=()=>setExtras(x=>[...x,{id:Date.now()+Math.random(),slug:'',qty:1}]);
+  const setExtra=(id,patch)=>setExtras(x=>x.map(e=>e.id===id?{...e,...patch}:e));
+  const removeExtra=id=>setExtras(x=>x.filter(e=>e.id!==id));
 
   return <main>
     <h1>PC Builder</h1>
@@ -56,12 +65,33 @@ export default function PcBuilder(){
           <span>{pick[cat]?fmt(pick[cat].price):'—'}</span>
         </div>;
       })}
+      <div className="extra-head">
+        <b>Extra items (stock থেকে)</b>
+        <span className="muted">Keyboard, mouse, speaker, cooler — যেকোনো stock product যোগ করুন</span>
+        <button type="button" className="btn primary" onClick={addExtra}>+ Add item</button>
+      </div>
+      {extraRows.map(e=><div key={e.id} className="extra-row">
+        <ProductCombobox products={items} value={e.slug} label="Stock product"
+          onPick={slug=>setExtra(e.id,{slug})}/>
+        <span className="extra-qty">
+          <button type="button" aria-label="Decrease quantity" disabled={e.qty<=1}
+            onClick={()=>setExtra(e.id,{qty:Math.max(1,e.qty-1)})}>−</button>
+          <input type="number" min="1" max="99" value={e.qty} aria-label="Quantity"
+            onChange={ev=>setExtra(e.id,{qty:Math.min(99,Math.max(1,+ev.target.value||1))})}/>
+          <button type="button" aria-label="Increase quantity"
+            onClick={()=>setExtra(e.id,{qty:Math.min(99,e.qty+1)})}>+</button>
+        </span>
+        <span className="extra-price">{e.product?fmt(e.product.price*e.qty):'—'}</span>
+        <button type="button" className="btn ghost extra-remove" onClick={()=>removeExtra(e.id)}>Remove</button>
+      </div>)}
       <div className="buildtotal">
         <div><b>Total: {fmt(total)}</b>
           <p className="muted">Estimated wattage: ~{watt}W • Recommended PSU: {Math.ceil(watt*1.4/50)*50}W</p>
         </div>
-        <button className="btn primary big" disabled={!chosen.length}
-          onClick={()=>{chosen.forEach(addCart); notify('Build added to cart')}}>Add Build to Cart</button>
+        <button className="btn primary big" disabled={!chosen.length&&!extraChosen.length}
+          onClick={()=>{chosen.forEach(addCart);
+            extraChosen.forEach(e=>{for(let i=0;i<e.qty;i++)addCart(e.product);});
+            notify('Build + extra items cart-এ যোগ হয়েছে')}}>Add Build to Cart</button>
       </div>
     </div>
   </main>;

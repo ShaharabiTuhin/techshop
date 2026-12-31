@@ -782,3 +782,17 @@ body footer.footer.tm-footer .tm-copy{grid-column:1/-1!important;margin:0!import
   body footer.footer.tm-footer{grid-template-columns:1fr 1fr!important;gap:14px 20px!important;padding:18px 16px 12px!important}
   body footer.footer.tm-footer .tm-foot-brand{grid-column:1/-1!important}
 }
+
+/* PC Builder extra stock items */
+.extra-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border-top:1px solid #c3c9ea;padding-top:16px;margin-top:4px}
+.extra-head b{color:#0a1253}.extra-head .btn{margin-left:auto}
+.extra-row{display:grid;grid-template-columns:minmax(0,1fr) auto 110px auto;gap:12px;align-items:end;
+  background:#eef1fd;border:1px solid #c3c9ea;border-radius:10px;padding:12px}
+.extra-qty{display:inline-flex;align-items:center;gap:4px}
+.extra-qty button{width:36px;height:40px;border:1.5px solid #0a1253;border-radius:8px;background:#fff;color:#0a1253;font-weight:800;cursor:pointer}
+.extra-qty button:disabled{opacity:.4;cursor:default}
+.extra-qty input{width:52px;height:40px;text-align:center;border:1.5px solid #9aa3d9;border-radius:8px;color:#0a1253;font-weight:700}
+.extra-price{text-align:right;font-weight:800;color:#0a1253;white-space:nowrap;padding-bottom:10px}
+.extra-remove{color:#0a1253!important;border-color:#9aa3d9!important}
+@media(max-width:760px){.extra-row{grid-template-columns:minmax(0,1fr) auto}
+  .extra-row .combo-label{grid-column:1/-1}.extra-price{padding-bottom:0}}

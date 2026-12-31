@@ -470,3 +470,6 @@ frontend/src/{components,pages,context,services}
 - Strong navy base: dark navy hero/footer with white text (white logo in footer), navy section tints, compact readable footer credit.
 - AI toggles one compact row; GPU slot real graphics card only (never controller); backend-advisor PSU replaced if below recommended.
 - Office exact-model images (incl. Panasonic KX-TS500 corded phone), no duplicates/wrong brand; cart thumbnail object-fit contain (full laptop visible).
+
+## Changelog — 2026-12-31 (PC Builder extra stock items)
+- PC Builder: "+ Add item" — add as many extra items as wished from stock via searchable product picker (all categories: keyboard/mouse/speaker/cooler/etc.), quantity stepper, remove; total + estimated wattage update live; Add Build to Cart includes extras with quantity.
