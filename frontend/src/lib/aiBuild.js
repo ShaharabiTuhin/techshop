@@ -123,7 +123,7 @@ function scorePart(p, slot, purpose) {
 }
 
 export function suggestBuild(products, { budget, purpose='gaming', includeMonitor=false }) {
-  const usingFallback = !(products && products.length);
+  const usingFallback = !(Array.isArray(products) && products.length);
   const pool = (usingFallback ? FALLBACK_CATALOG : products)
     .filter(p => p && p.price > 0);
   const by = cat => pool.filter(p => p.category === cat).sort((a,b)=>a.price-b.price);

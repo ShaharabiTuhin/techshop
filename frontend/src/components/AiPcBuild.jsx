@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, fmt } from '../services/api';
+import { api, fmt, productsOf } from '../services/api';
 import { useShop } from '../context/ShopContext';
 import { suggestBuild, PURPOSES } from '../lib/aiBuild';
 
@@ -19,10 +19,10 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
   const { addCart, notify } = useShop();
   const nav = useNavigate();
 
-  useEffect(() => { if (given) setProducts(given); }, [given]);
+  useEffect(() => { if (given) setProducts(Array.isArray(given)?given:[]); }, [given]);
   useEffect(() => {
     if (given) return;
-    api('/products').then(d => setProducts(d.products)).catch(() => setProducts([]));
+    api('/products').then(d => setProducts(productsOf(d))).catch(() => setProducts([]));
   }, [given]);
 
   const suggest = () => {

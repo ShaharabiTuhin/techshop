@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
-import {api,fmt} from '../services/api';
+import {api,fmt,productsOf} from '../services/api';
 import {useShop} from '../context/ShopContext';
-import AiPcBuild from '../components/AiPcBuild';
+import AiPcBuild from '../components/AiPcBuild'; import ErrorBoundary from '../components/ErrorBoundary';
 
 const slots=[['processor','Processor'],['motherboard','Motherboard'],['ram','RAM'],['storage','Storage (SSD)'],['graphics-card','Graphics Card'],['monitor','Monitor']];
 
@@ -13,14 +13,14 @@ export default function PcBuilder(){
 
   useEffect(()=>{
     api('/products').then(d=>{
-      setItems(d.products);
+      const list=productsOf(d); setItems(list);
       // Apply an AI suggestion handed over from the Home section, if any.
       try{
         const saved=JSON.parse(localStorage.getItem('ts_ai_build')||'null');
         if(saved){
           const next={};
           for(const [slot,slug] of Object.entries(saved)){
-            const found=d.products.find(p=>p.slug===slug);
+            const found=list.find(p=>p.slug===slug);
             if(found) next[slot]=found;
           }
           if(Object.keys(next).length){ setPick(next); notify('AI suggestion PC Builder-এ বসানো হয়েছে'); }
@@ -40,7 +40,7 @@ export default function PcBuilder(){
   return <main>
     <h1>PC Builder</h1>
     <p className="muted">নিজে part বেছে build করুন, অথবা নিচে AI suggestion নিন — total price আর estimated wattage live update হবে।</p>
-    <AiPcBuild products={items.length?items:null} onUseBuild={(parts)=>setPick({...parts})}/>
+    <ErrorBoundary><AiPcBuild products={items.length?items:null} onUseBuild={(parts)=>setPick({...parts})}/></ErrorBoundary>
     <h2 style={{marginTop:28}}>নিজে বেছে build করুন</h2>
     <div className="builder">
       {slots.map(([cat,label])=>{

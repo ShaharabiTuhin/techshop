@@ -1,6 +1,6 @@
 import {createContext,useContext,useEffect,useMemo,useRef,useState} from 'react';
 const C=createContext(null); export const useShop=()=>useContext(C);
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k))??d;return Array.isArray(d)&&!Array.isArray(v)?d:v}catch{return d}};
 export function ShopProvider({children}){
   const [cart,setCart]=useState(()=>load('ts_cart',[])); const [wish,setWish]=useState(()=>load('ts_wish',[]));
   const [compare,setCompare]=useState(()=>load('ts_compare',[])); const [user,setUser]=useState(()=>load('ts_user',null)); const [toast,setToast]=useState('');

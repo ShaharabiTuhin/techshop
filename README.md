@@ -127,6 +127,7 @@ frontend/src/{components,pages,context,services}
 ```
 
 ## Changelog
+- 2026-12-31: Crash fix — API product responses guarded (unexpected shape no longer blanks Home/PC Builder/Shop/Admin), ErrorBoundary around routes + AI PC Build section, header/footer logo switched to `public/logo.svg` (logo.png was not in the repo, so live showed a broken image), corrupted localStorage cart/wishlist no longer crashes the app.
 
 ### 2026-12-31 — AI PC Build Suggestion (prominent)
 - New **AI PC Build Suggestion** section right under the Home hero and at

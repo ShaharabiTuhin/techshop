@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react'; import {api,fmt} from '../services/api'; import {useShop} from '../context/ShopContext'; import {Link} from 'react-router-dom';
+import {useEffect,useMemo,useState} from 'react'; import {api,fmt,productsOf} from '../services/api'; import {useShop} from '../context/ShopContext'; import {Link} from 'react-router-dom';
 function CountUp({value,money}){ const [n,setN]=useState(0);
   useEffect(()=>{ const target=+value||0; if(matchMedia('(prefers-reduced-motion: reduce)').matches){setN(target); return;}
     let raf; const t0=performance.now(); const tick=t=>{const k=Math.min(1,(t-t0)/700); setN(Math.round(target*(1-Math.pow(1-k,3)))); if(k<1) raf=requestAnimationFrame(tick);};
@@ -29,7 +29,7 @@ export default function Admin(){
       setMsg('');
     }catch{ setMsg('Could not read that image — try JPG/PNG/WebP'); }
   }
-  function load(){ api('/admin/stats').then(setStats).catch(e=>setMsg(e.message)); api('/orders').then(setOrders).catch(()=>{}); api('/products').then(d=>setProducts(d.products)).catch(()=>{}); api('/admin/reviews').then(setReviews).catch(()=>{}); api('/admin/feedback').then(setFeedback).catch(()=>{}); }
+  function load(){ api('/admin/stats').then(setStats).catch(e=>setMsg(e.message)); api('/orders').then(setOrders).catch(()=>{}); api('/products').then(d=>setProducts(productsOf(d))).catch(()=>{}); api('/admin/reviews').then(setReviews).catch(()=>{}); api('/admin/feedback').then(setFeedback).catch(()=>{}); }
   useEffect(load,[]);
   async function add(e){ e.preventDefault(); setAdding(true); try{ await api('/products',{method:'POST',body:JSON.stringify({...f,price:+f.price,oldPrice:+f.oldPrice||null,stock:+f.stock||0})}); setMsg(`Product added under "${f.category}"`); setF({name:'',category:f.category,brand:'',price:'',oldPrice:'',stock:'',image:'',shortDescription:''}); setImgInfo(''); load(); }catch(x){setMsg(x.message)} finally{setAdding(false)} }
   async function del(id){ if(confirmDel!==id){ setConfirmDel(id); setTimeout(()=>setConfirmDel(c=>c===id?'':c),3500); return; }
