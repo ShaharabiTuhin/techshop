@@ -201,14 +201,14 @@ export default function Home(){
     {err&&!all.length&&<p className="notice">Live catalog load হতে দেরি হচ্ছে — AI suggestion ও category নিচে দেখা যাচ্ছে, একটু পরে refresh করুন।</p>}
 
     <section aria-label="Featured deals">
-      <SectionHead grey="Grab the best deal on" blue="Featured Tech" to="/shop"/>
+      <SectionHead grey="Grab the best deal on" blue="Featured Tech" to="/shop?section=featured"/>
       {loading?<ProductSkeletons n={8}/>
         :topDeals.length?<div className="grid tm-deals">{topDeals.map((p,i)=><ProductCard key={p.slug} p={p} index={i}/>)}</div>
         :!err&&<EmptyState title="No featured products yet" text="Check the full shop — new products are added regularly."><Link className="btn primary" to="/shop">Browse all products</Link></EmptyState>}
     </section>
 
     <section className="tm-catband" aria-label="Top categories">
-      <SectionHead grey="Shop from" blue="Top Category" to="/shop"/>
+      <SectionHead grey="Shop from" blue="Top Category" to="/shop?section=top-categories"/>
       <div className="tm-circles">
         {CATS.map(([label,slug])=>{
           const n=all.filter(p=>p.category===slug).length;
@@ -225,7 +225,7 @@ export default function Home(){
     </section>
 
     <section aria-label="Top brands">
-      <SectionHead grey="Top" blue="Tech Brands" to="/shop"/>
+      <SectionHead grey="Top" blue="Tech Brands" to="/shop?section=top-brands"/>
       <SlideRail items={showcase} kind="brand" label="Top Tech Brands" render={({brand,name,tag,img,off,to,sold,ps5})=>(
         <Link className="tm-brandcard" to={to} aria-label={`${name||brand} — shop now`}>
           {tag&&<span className="tm-brandcard-tag">{tag}</span>}
@@ -241,7 +241,7 @@ export default function Home(){
     </section>
 
     <section aria-label="Daily offers">
-      <SectionHead grey="Daily" blue="Offers" to="/shop?sort=popular"/>
+      <SectionHead grey="Daily" blue="Offers" to="/shop?section=daily-offers"/>
       <SlideRail items={dailyOffers} kind="daily" label="Daily Offers" render={o=>{
         const prod=all.find(p=>p.slug===o.productSlug);
         const img=o.image||prod?.image||'';
@@ -263,7 +263,7 @@ export default function Home(){
     </section>
 
     <section aria-label="Best selling">
-      <SectionHead grey="Customers" blue="Love These" to="/shop?sort=popular"/>
+      <SectionHead grey="Customers" blue="Love These" to="/shop?section=best-selling"/>
       {loading?<ProductSkeletons n={4}/>
         :<div className="grid">{(featuredPicked.length?[...featuredPicked,...[...all].sort((a,b)=>b.sold-a.sold).filter(p=>!featuredPicked.some(x=>x.slug===p.slug))]:[...all].sort((a,b)=>b.sold-a.sold)).slice(0,4).map((p,i)=><ProductCard key={p.slug} p={p} index={i}/>)}</div>}
     </section>

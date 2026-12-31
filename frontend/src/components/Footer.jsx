@@ -1,10 +1,14 @@
 import {Link} from 'react-router-dom';
 import Logo from './Logo';
+import {useState} from 'react';
+import {THEMES,DEFAULT_THEME,applyTheme,savedTheme,palette} from '../lib/theme';
 
 export default function Footer(){
+  const [theme,setTheme]=useState(savedTheme);
+  const pick=t=>setTheme(applyTheme(t));
   return <footer className="footer tm-footer">
     <div className="tm-foot-brand">
-      <span className="footer-logo"><Logo variant="white"/></span>
+      <span className="footer-logo"><Logo variant={palette(theme.hex)["--theme-on"]==="#ffffff"?"white":"dark"}/></span>
       <p>Genuine tech, official warranty, delivery in 64 districts.</p>
       <p className="tm-foot-contact">Hotline <b>16793</b> (9AM–8PM)<br/>Agrabad, Chattogram • Dhaka</p>
     </div>
@@ -31,6 +35,14 @@ export default function Footer(){
       </ul>
       
     </nav>
+    <div className="theme-picker">
+      <div className="theme-picker-head"><b>Website colour</b><span>{theme.name} — text contrast adjusts automatically</span>
+        <button type="button" className="theme-reset" onClick={()=>pick(DEFAULT_THEME)}>Reset navy</button></div>
+      <div className="theme-swatches" role="group" aria-label="Website colour theme, 62 colours">
+        {THEMES.map(t=><button key={t.name} type="button" title={t.name} aria-label={t.name} aria-pressed={theme.hex===t.hex}
+          className={'theme-swatch'+(theme.hex===t.hex?' on':'')} style={{background:t.hex}} onClick={()=>pick(t)}/>)}
+      </div>
+    </div>
     <div className="dev-info">
       <span>Developed by <b>Gazi Shaharabi Anwar Tuhin</b></span>
       <span className="dev-sep" aria-hidden="true">•</span><span>AI Engineer</span>

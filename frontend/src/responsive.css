@@ -1001,3 +1001,130 @@ input[type=range]{accent-color:#0a1253}
 
 /* KPI numbers stay inside their card */
 .kpi{min-width:0}.kpi b{font-size:clamp(16px,1.35vw,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* === Website colour theme picker (2026-12-31): 62 colour-wheel colours
+   in footer; anyone can toggle. Contrast auto: dark surface => light
+   text (--theme-on), light surface => dark ink (--theme-ink). Navy
+   default; choice persists (localStorage ts-theme, applied pre-render). */
+:root{--theme:#0a1253;--theme-dark:#070d3d;--theme-on:#ffffff;--theme-on-soft:#d9dcef;
+  --theme-ink:#0a1253;--theme-muted:#3d4470;--theme-page:#eef1fd;--theme-tint:#e3e7fa;
+  --theme-tint2:#d9dcef;--theme-line:#9aa3d9;--theme-line2:#6b76b8}
+body{background:var(--theme-page)!important;color:var(--theme-ink)!important}
+h1,h2,h3,.price,.kpi b,.tm-offer b,.tm-offer-price{color:var(--theme-ink)}
+.muted,.stars span,.tm-offer-brand,.kpi span,.cart-info p{color:var(--theme-muted)!important}
+.stars,.linkbtn,.tm-viewall span,.product-card-details{color:var(--theme-ink)}
+/* Solid theme surfaces carry --theme-on text */
+.tm-utility,.topbar,body main .tm-hero,.tm-hero,.banner,.tm-footer,
+body footer.footer.tm-footer,.authcard.admin,.auth-visual,.tm-ps5-badge,
+.btn.primary,.tab.on,.badge,.card .badge,.tm-cats a.active,.tm-brandpill.on,
+.toast,.demo-admin-banner,.tm-offer-off,.card .compare-btn.on{
+  background:var(--theme)!important;background-image:none!important;color:var(--theme-on)!important}
+.tm-utility b,.tm-utility a,.tm-utility-right a,.topbar a,
+body main .tm-hero h1,body main .tm-hero h2,body main .tm-hero p,body main .tm-hero .tm-eyebrow,
+.banner h2,.banner p,.authcard.admin h1,.authcard.admin .muted,.authcard.admin a,
+body footer.footer.tm-footer b,body footer.footer.tm-footer>nav>b{color:var(--theme-on)!important}
+body footer.footer.tm-footer a,body footer.footer.tm-footer p,body footer.footer.tm-footer .muted,
+body footer.footer.tm-footer .tm-copy,body footer.footer.tm-footer .dev-info,
+body footer.footer.tm-footer .dev-info b,body footer.footer.tm-footer .dev-links a,
+.tm-footer ul a{color:var(--theme-on-soft)!important}
+body footer.footer.tm-footer a:hover,.tm-footer ul a:hover{color:var(--theme-on)!important}
+body footer.footer.tm-footer>nav>b{border-bottom-color:var(--theme-on-soft)!important}
+body footer.footer.tm-footer .dev-info{border-top-color:var(--theme-on-soft)!important}
+body main .tm-hero{border-color:var(--theme-dark)!important}
+body main .tm-hero .tm-eyebrow{background:transparent!important;border:1px solid var(--theme-on-soft)!important}
+body main .tm-hero .btn,body main .tm-hero .tm-cta,body main .tm-hero .tm-ghost,
+.banner .btn,.authcard.admin .btn{background:var(--theme-on)!important;color:var(--theme-ink)!important;border-color:var(--theme-on)!important}
+body main .tm-hero .tm-arrow{background:transparent!important;color:var(--theme-on)!important;border:1px solid var(--theme-on-soft)!important}
+body main .tm-hero .tm-dots button{background:var(--theme-on-soft)!important}
+body main .tm-hero .tm-dots button.on{background:var(--theme-on)!important}
+.btn.primary,.tab.on{border-color:var(--theme)!important}
+.btn.primary:hover{background:var(--theme-dark)!important;color:var(--theme-on)!important}
+.btn.dark{background:var(--theme-dark)!important;color:var(--theme-on)!important;border-color:var(--theme-dark)!important}
+.btn:not(.primary):not(.dark){background:#fff;color:var(--theme-ink);border-color:var(--theme-line)}
+.btn:not(.primary):not(.dark):hover{border-color:var(--theme-ink);color:var(--theme-ink)}
+.btn::before{background:var(--theme-tint2)}
+.btn:disabled{background:var(--theme-tint2)!important;color:var(--theme-muted)!important;border-color:var(--theme-line)!important}
+.toast-check{background:var(--theme-on);color:var(--theme-ink)}
+.toast-action{color:var(--theme-on)}
+/* Light surfaces: white cards, tint bands, theme borders, dark ink */
+body .tm-header{background:#fff!important;border-bottom:2px solid var(--theme)}
+.tm-search{background:var(--theme-page)!important;border:2px solid var(--theme)!important}
+.tm-search input{color:var(--theme-ink)!important}
+.tm-search input::placeholder{color:var(--theme-muted)}
+.tm-search .btn.primary{background:var(--theme)!important;color:var(--theme-on)!important;border-color:var(--theme)!important}
+.tm-search-icon{color:var(--theme-ink)}
+.tm-hnav a{color:var(--theme-ink)}
+.tm-hnav a:hover{color:var(--theme-ink)}
+.hnav a::after,.cats a::after{background:var(--theme)}
+.ai-nav{color:var(--theme-ink);background:var(--theme-page);border-color:var(--theme-line)}
+.ai-nav:hover{background:var(--theme-tint);color:var(--theme-ink)}
+.tm-cats{background:var(--theme-tint)!important;border-bottom:1px solid var(--theme-line)}
+.tm-cats a{background:#fff!important;color:var(--theme-ink)!important;border:1.5px solid var(--theme-line)!important}
+.tm-cats a:hover{border-color:var(--theme-ink)!important}
+.tm-cats a.active{border-color:var(--theme)!important}
+.card,.tm-home .card,.tm-brandcard,.panel,.side,.builder,.kpi,.order,.review,.cartrow,.tile,.empty,.ai-build-parts,.ai-laptop-card,.offer-row,.authcard:not(.admin){
+  background:#fff;border-color:var(--theme-tint2)}
+.tm-brandcard{border:1.5px solid var(--theme)!important}
+.tm-catband,.tm-offers-band,.ai-build{background:var(--theme-tint)!important;border:1px solid var(--theme-line)!important}
+.tm-brandcard-tag{background:var(--theme-tint);color:var(--theme-ink)}
+.tm-brandcard-off,.tm-brandcard-sold,.tm-sec-head h2 strong,.tm-eyebrow{color:var(--theme-ink)}
+.tm-sec-head h2::after{background:var(--theme)}
+.tm-circle:hover .tm-circle-img{border-color:var(--theme)}
+.tm-circle b{color:var(--theme-ink)}.tm-circle small{color:var(--theme-muted)}
+.tm-trust{background:#fff;border-color:var(--theme-tint2);color:var(--theme-ink)}
+.tm-trust-stat{color:var(--theme-muted)}.tm-trust-stat b{color:var(--theme-ink)}
+.alert{background:var(--theme-tint)!important;color:var(--theme-ink)!important;border:1.5px solid var(--theme)}
+.alert.ok,.notice{background:var(--theme-page)!important;color:var(--theme-ink)!important;border-color:var(--theme-line)}
+.lowstock,.ai-build-over{color:var(--theme-ink)!important}
+.authcard.admin input{background:#fff!important;color:var(--theme-ink)!important}
+.authcard.admin input::placeholder{color:var(--theme-muted)}
+.authcard.admin .alert{background:#fff!important;color:var(--theme-ink)!important}
+.authcard.admin .pill{background:transparent!important;color:var(--theme-on)!important;border-color:var(--theme-on-soft)!important}
+.demo-admin-box{background:#fff;color:var(--theme-ink);border-color:var(--theme)}
+.authcard.admin .btn.demo-fill{background:var(--theme)!important;color:var(--theme-on)!important;border-color:var(--theme-on)!important}
+.btn.admin-remove{background:#fff!important;color:var(--theme-ink)!important;border-color:var(--theme-ink)!important}
+input,select,textarea{color:var(--theme-ink)}
+input[type=range]{accent-color:var(--theme)}
+:focus-visible{outline:3px solid var(--theme-line2);outline-offset:2px}
+.loading-screen{background:var(--theme-page)!important}
+.loading-animation{color:var(--theme-ink)!important}
+.loading-fallback{border-color:var(--theme-line)}
+.loading-bar span,.route-progress{background:var(--theme)!important}
+.bar-fill{background:var(--theme)!important}
+.bar-track{background:var(--theme-tint)}
+.ai-build-toggles .pill-toggle{border-color:var(--theme-line)!important;color:var(--theme-ink)!important}
+.ai-build-toggles .pill-toggle.on{background:var(--theme-tint)!important;border-color:var(--theme)!important}
+.ai-build-toggles .pill-toggle.on .pill-track{background:var(--theme);border-color:var(--theme)}
+.ai-build-toggles .pill-toggle:focus-visible{outline-color:var(--theme-line2)}
+.heart.on,.product-card-icon-actions .btn[aria-pressed=true]{color:var(--theme-ink)}
+.product-card-rating span{color:var(--theme-ink)}
+.spec td:first-child{color:var(--theme-ink)}
+/* Footer picker UI */
+.theme-picker{grid-column:1/-1;border-top:1px solid var(--theme-on-soft);padding-top:12px;display:grid;gap:8px}
+.theme-picker-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13.5px;color:var(--theme-on-soft)}
+.theme-picker-head b{color:var(--theme-on);font-size:14px}
+.theme-reset{margin-left:auto;background:transparent;color:var(--theme-on);border:1.5px solid var(--theme-on-soft);
+  border-radius:8px;padding:5px 12px;min-height:34px;font:inherit;font-weight:600;cursor:pointer}
+.theme-reset:hover{border-color:var(--theme-on)}
+.theme-swatches{display:flex;flex-wrap:wrap;gap:6px}
+.theme-swatch{width:28px;height:28px;min-height:28px;padding:0;border-radius:50%;cursor:pointer;flex:none;
+  border:1px solid rgba(128,128,128,.55);box-shadow:inset 0 0 0 1px rgba(128,128,128,.35);
+  transition:transform .15s cubic-bezier(.34,1.56,.64,1)}
+.theme-swatch:hover{transform:scale(1.18)}
+.theme-swatch.on{outline:3px solid var(--theme-on);outline-offset:2px;transform:scale(1.12)}
+@media(max-width:640px){.theme-swatch{width:32px;height:32px}.theme-reset{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.theme-swatch{transition:none}.theme-swatch:hover{transform:none}}
+/* Theme contrast guards round 2: --blue is a readable shade of the theme
+   (never raw light colour as text); pills/tracks use tint + ink. */
+.tm-brandpill{background:#fff!important;border:1.5px solid var(--theme-line)!important;color:var(--theme-ink)!important}
+.tm-brandpill.on{background:var(--theme)!important;color:var(--theme-on)!important;border-color:var(--theme)!important}
+.pill,.tm-brandcard-tag{background:var(--theme-tint)!important;color:var(--theme-ink)!important;border:1px solid var(--theme-line)}
+.ai-build-toggles .pill-track{background:var(--theme-tint2);border-color:var(--theme-line)}
+body main .tm-hero .tm-eyebrow{color:var(--theme-on)!important}
+.btn:not(.primary):not(.dark),.btn.ghost,.tm-ghost{color:var(--theme-ink)!important}
+a{color:var(--theme-ink)}
+.tm-sec-head h2{color:var(--theme-muted)}
+.tm-sec-head h2 strong,.tm-sec-head h2 span{color:var(--theme-ink)}
+.tm-offer-price{color:var(--theme-ink)}
+.card-img-placeholder{background:var(--theme-page)!important;background-image:none!important}
+.card img,.details>img,.cartrow img{background:var(--theme-page)}
