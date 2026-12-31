@@ -10,10 +10,12 @@ export default function OffersAdmin({products,readOnly=false}){
   const [form,setForm]=useState(blank);
   const [note,setNote]=useState('');
   useEffect(()=>{ fetchOffers(api).then(({offers:o,source})=>{
-    // Seed editable defaults for Top Tech Brands / Daily Offers if admin
-    // has not saved any yet, so those home sections can be fixed here.
+    // Seed editable curated picks for Hero / Top Tech Brands / Daily
+    // Offers if admin has not saved any yet, so those home sections can
+    // be fixed here. (Old seeded offer products are migrated out in
+    // migrateOffers and replaced with these manually searched picks.)
     const seeded=[...o];
-    for(const pl of ['top-brands','daily-offers'])
+    for(const pl of ['hero','top-brands','daily-offers'])
       if(!seeded.some(x=>x.placement===pl)) seeded.push(...DEFAULT_OFFERS.filter(x=>x.placement===pl));
     setOffers(seeded); setNote(source==='backend'?'Loaded from backend.':'Backend offline — showing local/demo offers (saved in this browser).'); }); },[]);
   const save=async(next,msg)=>{
@@ -56,8 +58,10 @@ export default function OffersAdmin({products,readOnly=false}){
     <p className="muted">{PLACEMENTS.map(([v,l])=>`${l}: ${offers.filter(o=>o.placement===v).length}/${capForPlacement(v)}`).join(' • ')}</p>
     <p className="muted">Choose where each offer/product appears: hero slide, top deals,
       Top Tech Brands, daily offers, featured, or category banner. Hero slides change
-      every 3 seconds; Top Tech Brands and Daily Offers slide every 2 seconds in a
-      continuous queue and pause on hover/focus. Daily Offers = 15-20 specific
+      every 3 seconds; Top Tech Brands and Daily Offers move continuously and
+      pause on hover/focus. The current hero/daily/brand picks were added
+      manually by searching the database/catalog — remove or replace any of
+      them here. Daily Offers = 15-20 specific
       products (pick from product search — auto-fills name/price/image/link);
       every other placement max 10. Top Tech Brands auto-computes from units
       sold by brand (Sony PS5 gaming card included) until you edit those cards —
@@ -95,7 +99,7 @@ export default function OffersAdmin({products,readOnly=false}){
         <button className="btn primary" type="submit" disabled={readOnly}>{readOnly?'👀 Read-only':form.id?'Save changes':'Add offer'}</button>
         {form.id&&<button className="btn ghost" type="button" onClick={()=>setForm(blank)}>Cancel edit</button>}
         <button className="btn ghost" type="button"
-          onClick={()=>{setForm(blank);save(DEFAULT_OFFERS,'Reset to defaults.');}}>Reset defaults</button>
+          onClick={()=>{setForm(blank);save(DEFAULT_OFFERS,'Reset to curated picks.');}}>Reset to curated picks</button>
       </div>
     </fieldset></form>
   </div>;

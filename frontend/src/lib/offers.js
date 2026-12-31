@@ -7,45 +7,70 @@ export const PLACEMENTS=[
 ];
 // Daily Offers holds 15-20 SPECIFIC products; every other placement max 10.
 export const capForPlacement=pl=>pl==='daily-offers'?20:10;
-// Daily defaults: 18 specific products (real catalog slugs), never category
-// cards. Admin can change/remove/add up to 20; picker auto-fills the rest.
+// Curated offer picks (2026-12-31): the previously seeded offer products
+// were ALL removed and these were added manually, one by one, by searching
+// the database/catalog (same search the Admin product picker uses) —
+// sensible mix of categories and price tiers, every slug/price verified
+// against the catalog, all in stock. No product repeats across hero/daily.
+// Admin can change/remove/add in Offers & Placement (picker auto-fills);
+// discountPct stays 0 until admin sets a manual discount.
 const DAILY_PRODUCTS=[
-  ['hp-250r-g10-core-3-100u-15-6-inch','HP 250R G10 Core 3 100U 15.6-inch','laptop','HP',94000],
-  ['asus-vivobook-15-a1504ma-core-5','ASUS VivoBook 15 A1504MA Core 5','laptop','ASUS',92500],
-  ['samsung-odyssey-g7-32-inch-qhd-240hz','Samsung Odyssey G7 32-inch QHD 240Hz','monitor','Samsung',68500],
-  ['msi-rtx-4060-ventus-2x-8g-oc','MSI RTX 4060 Ventus 2X 8G OC','graphics-card','MSI',48500],
-  ['amd-ryzen-7-7800x3d-processor','AMD Ryzen 7 7800X3D Processor','processor','AMD',48500],
-  ['samsung-990-pro-1tb-nvme-ssd','Samsung 990 Pro 1TB NVMe SSD','storage','Samsung',14500],
-  ['kingston-fury-beast-64gb-ddr5-kit','Kingston Fury Beast 64GB DDR5 Kit','ram','Kingston',28500],
-  ['tp-link-deco-x50-ax3000-mesh-1-pack','TP-Link Deco X50 AX3000 Mesh 1-Pack','router','TP-Link',10190],
-  ['sony-wh-1000xm5-wireless-headphones','Sony WH-1000XM5 Wireless Headphones','gadget','Sony',38500],
-  ['logitech-g102-lightsync-gaming-mouse','Logitech G102 Lightsync Gaming Mouse','gadget','Logitech',2150],
-  ['razer-blackwidow-v4-mechanical-keyboard','Razer BlackWidow V4 Mechanical Keyboard','gadget','Razer',18500],
-  ['epson-ecotank-l6490-business-printer','Epson EcoTank L6490 Business Printer','printer','Epson',48500],
-  ['canon-lide-400-scanner','Canon LiDE 400 Scanner','office','Canon',9850],
-  ['hikvision-4mp-colorvu-ip-camera','Hikvision 4MP ColorVu IP Camera','cctv','Hikvision',7850],
-  ['corsair-cv450-450w-80-plus-bronze-psu','Corsair CV450 450W 80 Plus Bronze PSU','psu','Corsair',4200],
-  ['deepcool-matrexx-40-mesh-case','DeepCool MATREXX 40 Mesh Case','case','DeepCool',4200],
-  ['apple-airpods-pro-2nd-generation','Apple AirPods Pro 2nd Generation','gadget','Apple',26500],
-  ['gigabyte-rtx-4070-ti-super-16gb','Gigabyte RTX 4070 Ti Super 16GB','graphics-card','Gigabyte',118000],
+  ['acer-aspire-5-ryzen-5-7530u','Acer Aspire 5 Ryzen 5 7530U','laptop','Acer',78500],
+  ['apple-macbook-air-m3-13-inch-256gb','Apple MacBook Air M3 13-inch 256GB','laptop','Apple',138500],
+  ['intel-core-i5-13400f-processor','Intel Core i5-13400F Processor','processor','Intel',19500],
+  ['colorful-rtx-4060-nb-ex-8gb','Colorful RTX 4060 NB EX 8GB','graphics-card','Colorful',46500],
+  ['gigabyte-b650-aorus-elite-ax','Gigabyte B650 Aorus Elite AX','motherboard','Gigabyte',28500],
+  ['corsair-vengeance-16gb-ddr5-6000mhz','Corsair Vengeance 16GB DDR5 6000MHz','ram','Corsair',7800],
+  ['wd-black-sn850x-1tb-nvme','WD Black SN850X 1TB NVMe','storage','WD',13800],
+  ['gigabyte-m27q-27-inch-qhd-monitor','Gigabyte M27Q 27-inch QHD Monitor','monitor','Gigabyte',44500],
+  ['tp-link-archer-ax53-ax3000-wifi-6','TP-Link Archer AX53 AX3000 WiFi 6','router','TP-Link',7690],
+  ['dahua-8-channel-cctv-package-8-cameras','Dahua 8-Channel CCTV Package 8 Cameras','cctv','Dahua',32500],
+  ['epson-ecotank-l3250-wifi-printer','Epson EcoTank L3250 WiFi Printer','printer','Epson',21500],
+  ['hyperx-cloud-iii-gaming-headset','HyperX Cloud III Gaming Headset','gadget','HyperX',9850],
+  ['logitech-g-pro-x-superlight-mouse','Logitech G Pro X Superlight Mouse','gadget','Logitech',13500],
+  ['jbl-flip-6-portable-bluetooth-speaker','JBL Flip 6 Portable Bluetooth Speaker','gadget','JBL',13500],
+  ['zkteco-k40-biometric-attendance-machine','ZKTeco K40 Biometric Attendance Machine','office','ZKTeco',9500],
+  ['walton-wups-1200va-ups','Walton WUPS 1200VA UPS','office','Walton',7850],
+  ['thermaltake-smart-bm2-650w-semi-modular-psu','Thermaltake Smart BM2 650W Semi-Modular PSU','psu','Thermaltake',7200],
+  ['corsair-4000d-airflow-case','Corsair 4000D Airflow Case','case','Corsair',11500],
 ];
 export const DEFAULT_OFFERS=[
-  {id:'d1',placement:'hero',eyebrow:'Laptop & PC fest',title:'WORK. GAME.\nCREATE.',sub:'Gaming and office laptops with official warranty — EMI from 3 to 36 months.',cta:'Shop laptops',to:'/shop?category=laptop',cat:'laptop',image:'',productSlug:''},
-  {id:'d2',placement:'hero',eyebrow:'Security packages',title:'CCTV SETUP\nMADE EASY.',sub:'Camera, DVR and installation-ready packages for home, shop and factory.',cta:'See CCTV packages',to:'/shop?category=cctv',cat:'cctv',image:'',productSlug:''},
-  {id:'d3',placement:'hero',eyebrow:'Build your own',title:'YOUR PC,\nYOUR BUDGET.',sub:'Tell the AI builder your budget and purpose — get a matched parts list in seconds.',cta:'Try AI PC Build',to:'/pc-builder#ai-pc-build',cat:'graphics-card',image:'',productSlug:''},
-  // Top Tech Brands defaults (admin-editable; Home recomputes from units
-  // sold by brand unless admin customised these). Old Hikvision/CCTV card
-  // replaced by Sony PS5 gaming. discountPct 0 = no % off until admin sets.
-  ...[['HP','laptop','Laptops for work & study'],['Sony','gadget','PS5 & gaming'],
-      ['Logitech','gadget','Gadgets & accessories'],['Samsung','monitor','Monitors & displays'],
-      ['ASUS','laptop','Gaming laptops'],['TP-Link','router','Networking & Wi-Fi']]
-    .map(([brand,cat,tag],i)=>({id:'b'+(i+1),placement:'top-brands',eyebrow:tag,
+  {id:'h1',placement:'hero',eyebrow:'Gaming laptops',title:'GAME HARD.\nWORK SMART.',sub:'ASUS TUF Gaming A15 with Ryzen 7 and RTX 4060 — official warranty, EMI available.',cta:'Shop gaming laptops',to:'/product/asus-tuf-gaming-a15-ryzen-7-rtx-4060',cat:'laptop',brand:'ASUS',price:129990,image:'',productSlug:'asus-tuf-gaming-a15-ryzen-7-rtx-4060'},
+  {id:'h2',placement:'hero',eyebrow:'PS5 & gaming',title:'SONY PS5\nGAMING READY.',sub:'PlayStation 5 console and gaming accessories with official warranty.',cta:'Shop gaming',to:'/shop?q=Sony',cat:'gadget',brand:'Sony',price:0,image:'',productSlug:''},
+  {id:'h3',placement:'hero',eyebrow:'Security packages',title:'4K CCTV,\nDAY & NIGHT.',sub:'Hikvision 8MP 4K ColorVu IP camera — colour footage day and night for home, shop and factory.',cta:'See CCTV packages',to:'/product/hikvision-8mp-4k-colorvu-ip-camera',cat:'cctv',brand:'Hikvision',price:12500,image:'',productSlug:'hikvision-8mp-4k-colorvu-ip-camera'},
+  {id:'h4',placement:'hero',eyebrow:'Build your own',title:'YOUR PC,\nYOUR BUDGET.',sub:'Tell the AI builder your budget and purpose — get a matched parts list in seconds.',cta:'Try AI PC Build',to:'/pc-builder#ai-pc-build',cat:'graphics-card',brand:'Sapphire',price:38900,image:'',productSlug:'sapphire-pulse-rx-7600-8gb'},
+  // Top Tech Brands curated defaults (admin-editable; Home recomputes from
+  // units sold by brand unless admin customised these): most-sell brands
+  // from the catalog, Sony PS5 gaming card instead of a CCTV brand card.
+  // discountPct 0 = no % off until admin sets it manually.
+  ...[['TP-Link','router','Networking & Wi-Fi'],['Sony','gadget','PS5 & gaming'],
+      ['ASUS','laptop','Gaming laptops & graphics'],['MSI','graphics-card','Graphics cards'],
+      ['Gigabyte','graphics-card','Graphics & motherboards'],['Intel','processor','Processors']]
+    .map(([brand,cat,tag],i)=>({id:'tb'+(i+1),placement:'top-brands',eyebrow:tag,
       title:brand==='Sony'?'Sony PS5':brand,sub:'',cta:'Shop now',
       to:`/shop?q=${encodeURIComponent(brand)}`,cat,brand,price:0,discountPct:0,image:'',productSlug:''})),
-  ...DAILY_PRODUCTS.map(([slug,name,cat,brand,price],i)=>({id:'o'+(i+1),placement:'daily-offers',
+  ...DAILY_PRODUCTS.map(([slug,name,cat,brand,price],i)=>({id:'daily'+(i+1),placement:'daily-offers',
     eyebrow:`${brand} \u2022 Daily offer`,title:name,sub:'',cta:'Shop now',
     to:`/product/${slug}`,cat,brand,price,discountPct:0,image:'',productSlug:slug})),
 ];
+// Previously seeded offer products (removed 2026-12-31 at the owner's
+// request). Stored copies of these seeded defaults — backend or
+// localStorage — are dropped by migrateOffers and replaced with the
+// curated picks above. Genuine admin-added/customised offers (different
+// id, or edited discount/image) are never touched.
+const OLD_SEEDED_SLUGS=new Set([
+  'hp-victus-15-ryzen-5-rtx-4050-gaming','hikvision-4mp-colorvu-ip-camera','msi-rtx-4060-ventus-2x-8g-oc',
+  'hp-250r-g10-core-3-100u-15-6-inch','asus-vivobook-15-a1504ma-core-5','samsung-odyssey-g7-32-inch-qhd-240hz',
+  'amd-ryzen-7-7800x3d-processor','samsung-990-pro-1tb-nvme-ssd','kingston-fury-beast-64gb-ddr5-kit',
+  'tp-link-deco-x50-ax3000-mesh-1-pack','sony-wh-1000xm5-wireless-headphones','logitech-g102-lightsync-gaming-mouse',
+  'razer-blackwidow-v4-mechanical-keyboard','epson-ecotank-l6490-business-printer','canon-lide-400-scanner',
+  'corsair-cv450-450w-80-plus-bronze-psu','deepcool-matrexx-40-mesh-case','apple-airpods-pro-2nd-generation',
+  'gigabyte-rtx-4070-ti-super-16gb']);
+const OLD_SEEDED_IDS=new Set(['d1','d2','d3','b1','b2','b3','b4','b5','b6',
+  ...Array.from({length:18},(_,i)=>'o'+(i+1))]);
+const isOldSeeded=o=>OLD_SEEDED_IDS.has(o.id)
+  &&(OLD_SEEDED_SLUGS.has(o.productSlug)||!o.productSlug)
+  &&!(Number(o.discountPct)>0)&&!o.image;
 const KEY='ts_offers_v1';
 // Offer links/images render on the home page: internal paths and
 // http(s)/raster-data images only (mirrors backend), so a stored
@@ -68,22 +93,37 @@ const clean=o=>{ if(!o||typeof o!=='object') return null;
 const capped=list=>{ const per={}; return list.filter(o=>{ per[o.placement]=(per[o.placement]||0)+1;
   return per[o.placement]<=capForPlacement(o.placement); }); };
 const OLD_DAILY_LABELS=['Laptop','Monitor','CCTV','Router','Printer','Gadget','Office IT','Graphics Card'];
-// Migrate previously-seeded defaults only (admin-customised cards kept as-is,
-// admin override always wins): seeded Hikvision card -> Sony PS5; seeded
-// category-only Daily Offers -> specific products.
+// Migrate previously-seeded defaults only (admin-customised offers kept
+// as-is, admin override always wins): the old seeded offer products were
+// removed at the owner's request and replaced with the curated picks in
+// DEFAULT_OFFERS, added manually by searching the database/catalog.
 export function migrateOffers(list){
   let out=(Array.isArray(list)?list:[]).map(clean).filter(Boolean);
-  const sony=DEFAULT_OFFERS.find(o=>o.id==='b2');
-  out=out.map(o=>(o.id==='b2'&&o.placement==='top-brands'&&/hikvision/i.test(o.brand||o.title))?{...sony}:o);
+  const isOldDailyLabel=o=>o.placement==='daily-offers'&&!o.productSlug&&OLD_DAILY_LABELS.includes(o.title);
+  const dropped=new Set(out.filter(o=>isOldSeeded(o)||isOldDailyLabel(o)).map(o=>o.placement));
+  out=out.filter(o=>!isOldSeeded(o)&&!isOldDailyLabel(o));
+  // A placement that lost seeded offers gets the curated picks: fully
+  // when nothing admin-made remains, topped up (no duplicates) beside
+  // admin-made hero/daily offers. Custom Top Brands stay untouched.
+  for(const pl of ['hero','daily-offers','top-brands']){
+    if(!dropped.has(pl)) continue;
+    const existing=out.filter(o=>o.placement===pl);
+    const curated=DEFAULT_OFFERS.filter(o=>o.placement===pl);
+    if(!existing.length){ out.push(...curated); continue; }
+    if(pl==='top-brands') continue;
+    const target=pl==='hero'?4:18;
+    for(const c of curated){
+      if(out.filter(o=>o.placement===pl).length>=target) break;
+      if(existing.some(o=>(c.productSlug&&o.productSlug===c.productSlug)||o.title===c.title)) continue;
+      out.push(c);
+    }
+  }
   // Hero Sony/PS5 slide must not carry graphics-card copy/image/category.
   out=out.map(o=>{ if(o.placement!=='hero') return o;
     const txt=`${o.eyebrow} ${o.title} ${o.brand} ${o.productSlug}`;
     if(/sony|ps5|playstation/i.test(txt)) return {...o,eyebrow:'PS5 & gaming',title:'SONY PS5\nGAMING READY.',sub:'PlayStation 5 console and gaming accessories with official warranty.',cta:'Shop gaming',to:'/shop?q=Sony',cat:'gadget',brand:'Sony',productSlug:'',image:''};
     if(/graphics/i.test(txt)&&!/rtx|geforce|radeon|gpu/i.test(txt)) return {...o,cat:'gadget'};
     return o; });
-  const daily=out.filter(o=>o.placement==='daily-offers');
-  if(daily.length&&daily.every(o=>!o.productSlug&&OLD_DAILY_LABELS.includes(o.title)))
-    out=[...out.filter(o=>o.placement!=='daily-offers'),...DEFAULT_OFFERS.filter(o=>o.placement==='daily-offers')];
   return capped(out);
 }
 // True while Top Brands are untouched seeded defaults, so Home may recompute
@@ -110,4 +150,42 @@ export async function persistOffers(api,offers){
   try{ await api('/admin/offers',{method:'PUT',body:JSON.stringify({offers:cleanOffers})});
     return {ok:true,source:'backend'}; }
   catch(e){ return {ok:false,source:'local',error:e.message}; }
+}
+
+// Hero slide image MUST match the slide's product/category. Never take the
+// first product of a broad category: the PS5 slide (cat 'gadget') used to
+// show an Anker power bank because it was the first gadget in the catalog.
+const HERO_PIN={laptop:'asus-tuf-gaming-a15-ryzen-7-rtx-4060',
+  monitor:'samsung-odyssey-g5-27-inch-curved-qhd',cctv:'hikvision-8mp-4k-colorvu-ip-camera',
+  router:'tp-link-archer-ax53-ax3000-wifi-6',printer:'hp-laserjet-pro-m404dn-printer',
+  gadget:'logitech-g-pro-x-superlight-mouse',office:'zkteco-k40-biometric-attendance-machine',
+  'graphics-card':'sapphire-pulse-rx-7600-8gb'};
+const PS5_RE=/playstation\s*5|\bps5\b/i;
+const PS5_ACCESSORY=/dualsense|controller|gamepad|cover|stand|camera|remote|portal|disc drive|headset/i;
+const isPs5Console=p=>PS5_RE.test(`${p?.name||''} ${p?.slug||''}`)&&!PS5_ACCESSORY.test(`${p?.name||''} ${p?.slug||''}`);
+export const isPs5Slide=s=>PS5_RE.test(`${s?.eyebrow||''} ${s?.title||''} ${s?.brand||''} ${s?.productSlug||''}`);
+export function heroImageFor(slide,all=[]){
+  const s=slide||{}; const list=(Array.isArray(all)?all:[]).filter(p=>p&&p.image);
+  const txt=`${s.eyebrow||''} ${s.title||''} ${s.brand||''} ${s.productSlug||''}`;
+  // PS5 slide: console product only (never a power bank / other gadget).
+  // No console in catalog yet => '' so Home shows the PS5 badge, not a
+  // wrong product photo.
+  if(isPs5Slide(s)){
+    const console_=list.find(isPs5Console);
+    if(console_) return console_.image;
+    if(s.image&&!/power[- ]?bank|anker/i.test(s.image)) return s.image;
+    return '';
+  }
+  if(s.image) return s.image; // admin explicitly set this slide image
+  const picked=list.find(p=>p.slug===s.productSlug);
+  if(picked) return picked.image;
+  const pinned=list.find(p=>p.slug===HERO_PIN[s.cat]);
+  if(pinned) return pinned.image;
+  // Brand + category match next; then category match, excluding PS5/
+  // controller/power-bank items unless the slide is about them.
+  const brandOk=p=>!s.brand||String(p.brand||'').toLowerCase()===String(s.brand).toLowerCase();
+  const safe=p=>!/playstation|dualsense/i.test(p.name||'')
+    &&(/power/i.test(txt)||!/power[- ]?bank/i.test(p.name||''));
+  return (list.find(p=>p.category===s.cat&&brandOk(p)&&safe(p))
+    ||list.find(p=>p.category===s.cat&&safe(p)))?.image||'';
 }

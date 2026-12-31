@@ -32,13 +32,13 @@ const MODEL_IMG={
  "walton-tamarind-ex10-pro-core-i3": "https://devicepandora.com/wp-content/uploads/2024/05/Walton-Tamarind-EX10-Pro-Intel%C2%AE-Core-i3-8GB512GB-14-Inch-FHD-Laptop-display-1.webp",
  "hp-250r-g10-core-3-100u-15-6-inch": "https://cdn.samantacomputer.com/products/6136a350-20eb-4905-a48d-2a9b78dc82d9-hp-250r-15.6-inch-g10-notebook-pc-sebastianr6u-turbosilver-left_2.jpg",
  "lenovo-ideapad-slim-3-15irh10-core-i5": "https://www.startech.com.bd/image/cache/catalog/laptop/lenovo/ideapad-slim-3-15irh10/ideapad-slim-3-15irh10-01-500x500.webp",
- "asus-vivobook-15-a1504ma-core-5": "https://www.startech.com.bd/image/cache/catalog/laptop/asus/vivobook-15-a1504ma-cool-silver/vivobook-15-a1504ma-cool-silver-01-1200x630.webp",
+ "asus-vivobook-15-a1504ma-core-5": "https://www.startech.com.bd/image/cache/catalog/laptop/asus/vivobook-15-a1504ma-cool-silver/vivobook-15-a1504ma-cool-silver-01-500x500.webp",
  "hp-15-fd0909tu-core-5-120u": "https://pricegurubd.com/uploads/mobiles/gallery1-hp-15-fd0909tu-core-5-120u-2650a3.webp",
  "dell-pro-14-essential-core-3-100u": "https://smartbd.com/wp-content/uploads/2026/12/Dell-Pro-14-Essential-PV14250.jpg",
  "acer-aspire-5-ryzen-5-7530u": "https://files.refurbed.com/pi/acer-aspire-5-a515-48m-r5-7530u-1704187975.jpg?t=resize&h=630&w=1200",
  "msi-modern-14-core-i5-1235u": "https://itcctv.s3.ap-southeast-1.amazonaws.com/blog/laptop-msi-modern-14-c12mo-660vn-i5-1235u-iris-xe-graphics-ram-16gb-ddr4-ssd-512gb-14-inch-ips-fhd67454828612f8.webp",
  "lenovo-ideapad-slim-3-ryzen-5-40": "https://www.startech.com.bd/image/cache/catalog/laptop/lenovo/ideapad-slim-3-15abr8/ideapad-slim-3-15abr8-arctic-grey-01-500x500.webp",
- "hp-probook-440-g11-core-ultra-5": "https://www.startech.com.bd/image/cache/catalog/laptop/hp-laptop/probook-440-g11/probook-440-g11-1-1200x630.webp",
+ "hp-probook-440-g11-core-ultra-5": "https://www.startech.com.bd/image/cache/catalog/laptop/hp-laptop/probook-440-g11/probook-440-g11-1-500x500.webp",
  "lenovo-thinkpad-e14-gen-7-core-ultra-5": "https://smartbd.com/wp-content/uploads/2026/08/Lenovo-ThinkPad-E14-Gen-7-Laptop.jpg",
  "asus-expertbook-p5-core-ultra-5": "https://www.alternate.de/p/1200x630/4/5/ASUS_ExpertBook_P5__P5405CSA_NZ0915___Notebook@@100163554_1.jpg",
  "apple-macbook-air-m3-13-inch-256gb": "https://cdsassets.apple.com/live/7WUAS350/images/macbook-air/2024-macbook-air-13in-m3-colors.png",
@@ -169,7 +169,7 @@ const MODEL_IMG={
  "lg-ultragear-27gp850-27-inch-qhd": "https://rosetech.com.bd/uploads/media-manager/woocommerce/1772524071_549780838_LG%20UltraGear%2027GP850-B%2027%20Inch%20Gaming%20Monitor.jpg",
  "samsung-odyssey-g5-27-inch-curved-qhd": "https://images.samsung.com/is/image/samsung/p6pim/us/ls27hg550enxza/gallery/us-odyssey-g5-g55h-607620-ls27hg550enxza-554781912?$product-details-jpg$",
  "gigabyte-m27q-27-inch-qhd-monitor": "https://c1.neweggimages.com/productimage/nb1280/24-012-058-05.jpg",
- "dell-s2722qc-27-inch-4k-usb-c-monitor": "https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/peripherals/monitors/s-series/s2722qc/pdp/monitor-s2722qc-pdp-design-responsive-mod3.jpg?fmt=jpg&wid=965&hei=500",
+ "dell-s2722qc-27-inch-4k-usb-c-monitor": "https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/peripherals/monitors/s-series/s2722qc/pdp/monitor-s2722qc-pdp-design-responsive-mod3.jpg?fmt=jpg&wid=1200",
  "asus-proart-pa278qv-27-inch-monitor": "https://catalog.cdn.bixoto.com/assets/es/S0232588/images/5d3c93bd05db/3a7da832-MOMPA278QV-3.jpg?class=s700",
  "msi-mag-274qrf-qd-27-inch-gaming": "https://storage-asset.msi.com/global/picture/image/feature/monitor/MAG274QRF-QD-E2/kv-pd.png",
  "samsung-odyssey-g7-32-inch-qhd-240hz": "https://m.media-amazon.com/images/I/41LDOAJVoUL._AC_.jpg",
@@ -215,7 +215,7 @@ const MODEL_IMG={
  "hikvision-16-channel-nvr-ds-7616ni": "https://www.startech.com.bd/image/cache/catalog/security-camera/nvr/hikvision/ds-7616ni-q1/ds-7616ni-q1-1-500x500.jpg",
  "uniview-4mp-ptz-camera-outdoor": "https://www.startech.com.bd/image/cache/catalog/ptz-camera/uniview/ipc6424sr-x25-vf/ipc6424sr-x25-vf-500x500.webp",
  "hikvision-8mp-4k-colorvu-ip-camera": "https://www.picclickimg.com/anUAAOSw-HdkAXA9/Hikvision-4K-8MP-ColorVu-AcuSense-DS-2CD2387G2-LSU-SL-AI-IP.webp",
- "dahua-32-channel-nvr-with-16-cameras-package": "https://alphastatetechnologies.co.ke/wp-content/uploads/2026/07/alphastate-63.png",
+ "dahua-32-channel-nvr-with-16-cameras-package": "https://http2.mlstatic.com/D_Q_NP_2X_738621-MLM92093371790_092025-V.webp",
  // printer
  "canon-pixma-e410-all-in-one-printer": "https://www.startech.com.bd/image/cache/catalog/printer/Canon/pixma-e410/pixma-e410-500x500.jpg",
  "hp-deskjet-2336-all-in-one-printer": "https://blezacomputer.com/wp-content/uploads/2022/05/hp-deskjet-ink-advantage-2336-all-in-one-printer-600x600.png",
@@ -242,7 +242,7 @@ const MODEL_IMG={
  "a4tech-op-330-wired-mouse": "https://www.startech.com.bd/image/cache/catalog/mouse/a4tech/op-330/op-330-01-500x500.jpg",
  "logitech-b170-wireless-mouse": "https://www.startech.com.bd/image/cache/catalog/mouse/logitech/b170/b170-500x500.jpg",
  "xiaomi-mi-wireless-mouse-lite": "https://cdn.shopify.com/s/files/1/0822/2058/1183/files/Xiaomi_Mi_Wireless_Mouse_Lite_3-simplytek-lk-sri-lanka-5.png?v=1775207424",
- "logitech-k120-wired-keyboard": "https://media.startech24.com/startech-media/products/84fb8db5-8f93-4b4a-9ede-493ecee2a1c8.jpg",
+ "logitech-k120-wired-keyboard": "https://delkom.pl/pic3/AFF0/347927/klawiatura-przewodowa-logitech-k120-czarna-widok-frontu2-png-720x.png",
  "a4tech-kr-85-keyboard": "https://www.startech.com.bd/image/cache/catalog/accessories/keboard/a4-tech/kr-85-500x500.jpg",
  "logitech-mk235-wireless-combo": "https://www.startech.com.bd/image/cache/catalog/Accessories/Logitech/mk235-wireless-keyboard-1-500x500.png",
  "redragon-k552-mechanical-keyboard": "https://www.startech.com.bd/image/cache/catalog/keyboard/redragon/k552-kumara-rainbow/k552-kumara-rainbow-01-500x500.jpg",
@@ -301,9 +301,34 @@ const MODEL_IMG={
 // No pooled/generic type images: they caused the same photo on many products
 // (and wrong-brand risk). Unknown/admin products keep their own uploaded or
 // set image; generic stock photos fall back to '' = T-logo placeholder.
+
+// Live DB rows for the same product sometimes carry a different slug and a
+// generic stock photo. Map those slugs to the canonical catalog slug so the
+// exact-model image shows and the product is not counted twice.
+const SLUG_ALIAS={
+ "hikvision-4-channel-cctv-package-with-4-cameras":"hikvision-4-channel-cctv-package-4-cameras",
+ "msi-rtx-4060-ventus-8gb-graphics-card":"msi-rtx-4060-ventus-2x-8g-oc",
+ "samsung-27-inch-odyssey-g5-gaming-monitor":"samsung-odyssey-g5-27-inch-curved-qhd",
+ "lenovo-ideapad-slim-3-core-i5-12th-gen":"lenovo-ideapad-slim-3-15irh10-core-i5",
+ "tp-link-archer-ax73-wifi-6-router":"tp-link-archer-ax73-ax5400-wifi-6",
+ "gigabyte-b650-aorus-elite-ax-motherboard":"gigabyte-b650-aorus-elite-ax",
+ "corsair-vengeance-16gb-ddr5-6000mhz-ram":"corsair-vengeance-16gb-ddr5-6000mhz",
+ "dahua-ip-camera-4mp-outdoor":"dahua-ip-camera-4mp-outdoor-poe",
+ "hp-victus-15-gaming-laptop-ryzen-5-8645hs-rtx-4050":"hp-victus-15-ryzen-5-rtx-4050-gaming",
+ "asus-rog-strix-g16-gaming-laptop":"asus-rog-strix-g16-ryzen-9-rtx-5050",
+ "logitech-g-pro-x-superlight-wireless-mouse":"logitech-g-pro-x-superlight-mouse"
+};
+export const canonicalSlug=(slug)=>SLUG_ALIAS[String(slug||'')]||String(slug||'');
+
 export const typeImage=()=>'';
-const GENERIC_IMG=['images.unsplash.com','i5.walmartimages.com','ryans.com/storage'];
-export const fixImage=(image,category,name='',slug='')=>{ if(MODEL_IMG[slug]) return MODEL_IMG[slug];
+const GENERIC_IMG=['images.unsplash.com','i5.walmartimages.com','ryans.com/storage','images.pexels.com','cdn.pixabay.com']; // generic stock -> '' = T-logo placeholder only, never a wrong/generic photo
+// PS5 console gets its exact console photo (Star Tech listing, load +
+// visually verified 2026-12-31) even when the live DB row carries a
+// generic/wrong image; DualSense/accessories are excluded.
+const PS5_CONSOLE_IMG='https://www.startech.com.bd/image/cache/catalog/gaming-console/playstation/playstation-5/playstation-5-02-500x500.jpg';
+export const fixImage=(image,category,name='',slug='')=>{ slug=canonicalSlug(slug); if(MODEL_IMG[slug]) return MODEL_IMG[slug];
+  const nm=`${name} ${slug}`;
+  if(/playstation\s*5|\bps5\b/i.test(nm)&&!/dualsense|controller|gamepad|cover|stand|camera|remote|portal|disc drive|headset/i.test(nm)) return PS5_CONSOLE_IMG;
   if(typeof image!=='string'||!image) return '';
   if(GENERIC_IMG.some(h=>image.includes(h))) return '';
   return image; };
@@ -311,7 +336,7 @@ export const normalizeProduct=(p)=>{ if(!p||typeof p!=='object') return null;
   const price=Number(p.price)||0;
   // Discount is MANUAL only: badge/old price show only when admin set it.
   const discountManual=p.discountManual===true;
-  return {...p,slug:String(p.slug||p._id||p.id||p.name||'product'),name:String(p.name||'Product'),
+  return {...p,slug:canonicalSlug(String(p.slug||p._id||p.id||p.name||'product')),name:String(p.name||'Product'),
     category:/playstation|dualsense|\bps5\b/i.test(String(p.name||'')+' '+String(p.slug||''))?'gadget':String(p.category||''),price,discountManual,oldPrice:discountManual&&Number(p.oldPrice)>price?Number(p.oldPrice):null, // null (not 0) so no trailing 0 renders beside price
     stock:Number(p.stock??1),
     rating:Number(p.rating)||0,reviews:Number(p.reviews)||0,sold:Number(p.sold)||0,

@@ -1,3 +1,7 @@
+## Changelog — 2026-12-31 product image audit (T placeholders / wrong pic / counts)
+- Root cause of the 11 T-placeholder products: live DB rows for the same product carried different slugs + generic Unsplash photos, so the exact-model map missed and generic photos were (correctly) dropped to the T logo. Added a slug-alias map to the canonical catalog slug: those 11 now show their exact-model photo, are no longer double-counted, and merged total is a true 258 (256 catalog + PS5 console + DualSense; gadget 22, every other shown category 20, PSU/case 8).
+- All 256 catalog images load-verified (HTTP 200 image/*, no-referrer) and contact-sheet visually audited per category for wrong brand/type. Fixed: Logitech K120 (was a Razer keyboard photo), Dahua 32-channel package (now 16 cameras shown), ASUS VivoBook A1504MA + HP ProBook 440 G11 (tiny letterboxed OG image -> 500x500 product photo), Dell S2722QC (larger image), MSI card renamed to RTX 4060 Ti Ventus 3X 16G OC to match its photo, Walton UPS renamed Walton ARC to match its photo.
+- No pic -> only his T-logo placeholder, never wrong/generic: generic stock hosts (Unsplash/Pexels/Pixabay/Walmart/Ryans) are dropped to the T placeholder; home hero/category/brand/daily and product-details images now retry through the image proxy before falling back to T. Laptop category circle pinned to a reliable Star Tech laptop photo; category counts show the true number (no forced minimum).
 ## Changelog — 2026-12-31 footer colour theme picker (62 colours)
 - Footer "Website colour" picker: colour-wheel 12 hues x 5 shades (Dark/Deep/Pure/Bright/Soft) + Black + White = 62 colours; anyone can toggle the whole website theme, navy (#0a1253) stays the default, Reset navy button included.
 - Contrast is automatic (WCAG luminance): dark surface -> light text, light surface -> dark ink text; ink/muted are darkened shades of the chosen hue so text stays readable on white/page tint (worst-case checked across all 62: on-surface >=4.59:1, ink-on-page >=7.17:1). Footer logo switches white/dark variant to match.
@@ -606,3 +610,42 @@ frontend/src/{components,pages,context,services}
 - Daily Offers stay specific products only (Admin-changeable, up to 20);
   Top Tech Brands stay most-sell based with the Sony PS5 card, unless the
   Admin customised them in Offers & Placement.
+
+## Changelog — 2026-12-31 (hero slide image matching)
+- Fixed the PS5 hero slide showing an Anker power-bank photo: hero image
+  selection (`heroImageFor`) now matches the slide's product/category —
+  PS5 slide uses the PlayStation 5 console product only, default slides
+  are pinned to specific products (HP Victus laptop, Hikvision CCTV,
+  MSI RTX 4060), other categories use pinned/brand-matched products and
+  exclude PS5/controller/power-bank items unless the slide is about them.
+  If no PS5 console is in the catalog, the slide shows a PS5 badge instead
+  of a wrong product photo.
+- PS5 console products get their exact console photo (Star Tech listing,
+  load + visually verified) even if the live DB row carries a generic
+  image; DualSense/accessories are excluded from that override.
+
+## Changelog — 2026-12-31 (offers re-picked manually from catalog)
+- All previously seeded offer products removed (hero HP Victus / Hikvision
+  4MP / MSI RTX 4060, the old 18 Daily Offers, old Top Brands cards).
+  New offers were added manually, one by one, by searching the
+  database/catalog (same search as the Admin product picker), with every
+  slug/price verified against the catalog and all picks in stock; no
+  product repeats across hero/daily, discount stays manual-only (blank).
+  - Hero (4): ASUS TUF Gaming A15 Ryzen 7 RTX 4060, Sony PS5 gaming,
+    Hikvision 8MP 4K ColorVu, Sapphire Pulse RX 7600 (AI PC Build).
+  - Daily Offers (18 specific products): Acer Aspire 5, MacBook Air M3,
+    Intel i5-13400F, Colorful RTX 4060, Gigabyte B650 Aorus Elite AX,
+    Corsair Vengeance 16GB DDR5, WD Black SN850X 1TB, Gigabyte M27Q,
+    TP-Link Archer AX53, Dahua 8-camera CCTV package, Epson EcoTank
+    L3250, HyperX Cloud III, Logitech G Pro X Superlight, JBL Flip 6,
+    ZKTeco K40, Walton WUPS 1200VA UPS, Thermaltake Smart BM2 650W,
+    Corsair 4000D Airflow.
+  - Top Tech Brands: TP-Link, Sony PS5, ASUS, MSI, Gigabyte, Intel
+    (most-sell based; Home still recomputes from units sold until the
+    Admin customises the cards).
+- Stored copies of the old seeded offers (backend or localStorage) are
+  migrated out on load and replaced with the curated picks; genuine
+  Admin-added/customised offers are kept (hero/daily topped up beside
+  them, custom Top Brands untouched). Admin > Offers & Placement seeds
+  the curated hero/brands/daily for editing and its reset button is now
+  "Reset to curated picks". Home hero fallback now uses hero slides only.

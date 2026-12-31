@@ -1,12 +1,12 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {api,productsOf,imgUrl,fmt} from '../services/api';
+import {api,productsOf,imgUrl,imgFallback,fmt} from '../services/api';
 import ProductCard from '../components/ProductCard';
 import {ProductSkeletons,EmptyState} from '../components/Skeleton';
 import AiPcBuild from '../components/AiPcBuild';
 import ErrorBoundary from '../components/ErrorBoundary';
 import {iconData} from '../components/brandAssets';
-import {fetchOffers,loadLocalOffers,DEFAULT_OFFERS,isSeededBrandDefaults} from '../lib/offers';
+import {fetchOffers,loadLocalOffers,DEFAULT_OFFERS,isSeededBrandDefaults,heroImageFor,isPs5Slide} from '../lib/offers';
 
 /* Home redesign (2026-12-31): layout ideas adapted from Tuhin's own older
    TechMart design — slim utility bar, pill rows, navy hero carousel,
@@ -31,7 +31,7 @@ function SectionHead({grey,blue,to}){
 }
 
 function HeroCarousel({all,slides}){
-  const SLIDES=slides&&slides.length?slides:DEFAULT_OFFERS;
+  const SLIDES=slides&&slides.length?slides:DEFAULT_OFFERS.filter(o=>o.placement==='hero');
   const [i,setI]=useState(0); const [paused,setPaused]=useState(false);
   const touchX=useRef(null);
   const go=n=>setI((n+SLIDES.length)%SLIDES.length);
@@ -41,7 +41,7 @@ function HeroCarousel({all,slides}){
     const t=setInterval(()=>setI(v=>(v+1)%SLIDES.length),3000); // hero auto-slide 3s
     return ()=>clearInterval(t);
   },[paused,SLIDES.length]);
-  const imgFor=s=>s.image||all.find(p=>p.slug===s.productSlug)?.image||all.find(p=>p.category===s.cat&&p.image&&!/ps5|playstation/i.test(p.name))?.image||'';
+  const imgFor=s=>heroImageFor(s,all); // image must match slide product/category
   return <section className="tm-hero" aria-roledescription="carousel" aria-label="Featured offers"
       onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)}
       onFocus={()=>setPaused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setPaused(false)}}
@@ -60,7 +60,8 @@ function HeroCarousel({all,slides}){
         </div>
         <div className="tm-slide-media" aria-hidden="true">
           {imgFor(s)
-            ?<img src={imgUrl(imgFor(s),900)} alt="" width="900" height="620" loading={n===0?'eager':'lazy'} decoding="async" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
+            ?<img src={imgUrl(imgFor(s),900)} alt="" width="900" height="620" loading={n===0?'eager':'lazy'} decoding="async" referrerPolicy="no-referrer" onError={e=>{const el=e.currentTarget;if(!el.dataset.proxy){el.dataset.proxy='1';el.src=imgFallback(el.src);}else{el.classList.add('tm-img-fallback');el.src=iconData;}}}/>
+            :isPs5Slide(s)?<span className="tm-ps5-badge tm-hero-ps5">PS5</span>
             :<img src={iconData} alt="" width="220" height="220"/>}
         </div>
       </article>
@@ -153,7 +154,7 @@ export default function Home(){
     const count={}; all.forEach(p=>{if(p.brand)count[p.brand]=(count[p.brand]||0)+1});
     return Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,11).map(([b])=>b);
   },[all]);
-  const CAT_PIN={laptop:'hp-victus-15-ryzen-5-rtx-4050-gaming',monitor:'samsung-odyssey-g5-27-inch-curved-qhd',cctv:'hikvision-4mp-colorvu-ip-camera',router:'tp-link-archer-ax53-ax3000-wifi-6',printer:'hp-laserjet-pro-m404dn-printer',gadget:'logitech-g102-lightsync-gaming-mouse',office:'zkteco-k40-biometric-attendance-machine','graphics-card':'msi-rtx-4060-ventus-2x-8g-oc'};
+  const CAT_PIN={laptop:'lenovo-ideapad-slim-3-15irh10-core-i5',monitor:'samsung-odyssey-g5-27-inch-curved-qhd',cctv:'hikvision-8mp-4k-colorvu-ip-camera',router:'tp-link-archer-ax53-ax3000-wifi-6',printer:'hp-laserjet-pro-m404dn-printer',gadget:'logitech-g-pro-x-superlight-mouse',office:'zkteco-k40-biometric-attendance-machine','graphics-card':'sapphire-pulse-rx-7600-8gb'};
   const catImg=slug=>all.find(p=>p.slug===CAT_PIN[slug])?.image||all.find(p=>p.category===slug&&p.image&&!/ps5|playstation|sony/i.test(p.name))?.image||'';
   const offerCard=o=>{
       const prod=all.find(p=>p.slug===o.productSlug);
@@ -215,10 +216,10 @@ export default function Home(){
           const img=catImg(slug);
           return <Link key={slug} className="tm-circle" to={`/shop?category=${slug}`}>
             <span className="tm-circle-img">
-              {img?<img src={imgUrl(img,360)} alt="" width="360" height="360" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
+              {img?<img src={imgUrl(img,360)} alt="" width="360" height="360" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{const el=e.currentTarget;if(!el.dataset.proxy){el.dataset.proxy='1';el.src=imgFallback(el.src);}else{el.classList.add('tm-img-fallback');el.src=iconData;}}}/>
                   :<img src={iconData} alt="" width="120" height="120" loading="lazy"/>}
             </span>
-            <b>{label}</b><small>{Math.max(n,20)} products</small>
+            <b>{label}</b><small>{n} products</small>
           </Link>;
         })}
       </div>
@@ -234,7 +235,7 @@ export default function Home(){
           {off>0&&<span className="tm-brandcard-off">Up to {off}% off</span>}
           <span className="tm-brandcard-media" aria-hidden="true">
             {ps5?<span className="tm-ps5-badge">PS5</span>
-            :img?<img src={imgUrl(img,520)} alt="" width="520" height="380" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
+            :img?<img src={imgUrl(img,520)} alt="" width="520" height="380" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{const el=e.currentTarget;if(!el.dataset.proxy){el.dataset.proxy='1';el.src=imgFallback(el.src);}else{el.classList.add('tm-img-fallback');el.src=iconData;}}}/>
                 :<img src={iconData} alt="" width="140" height="140" loading="lazy"/>}
           </span>
         </Link>)}/>
@@ -248,7 +249,7 @@ export default function Home(){
         const price=prod?.price||o.price;
         const off=Number(o.discountPct)||0; // manual admin discount only
         return <Link className="tm-offer" to={prod?`/product/${prod.slug}`:(o.to||'/shop')}>
-          <span className="tm-offer-media">{img?<img src={imgUrl(img,420)} alt="" width="420" height="300" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>:<img src={iconData} alt="" width="110" height="110" loading="lazy"/>}</span>
+          <span className="tm-offer-media">{img?<img src={imgUrl(img,420)} alt="" width="420" height="300" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{const el=e.currentTarget;if(!el.dataset.proxy){el.dataset.proxy='1';el.src=imgFallback(el.src);}else{el.classList.add('tm-img-fallback');el.src=iconData;}}}/>:<img src={iconData} alt="" width="110" height="110" loading="lazy"/>}</span>
           <b>{prod?.name||o.title}</b>
           {(prod?.brand||o.brand)&&<small className="tm-offer-brand">{prod?.brand||o.brand}</small>}
           {price>0&&<span className="tm-offer-price">{fmt(price)}</span>}
