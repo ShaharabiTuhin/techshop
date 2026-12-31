@@ -14,7 +14,7 @@ export default function Login(){
     <p className="muted">Shop, track orders, write reviews. {firebaseReady?'Firebase Authentication is active.':'Firebase not configured — account + demo login work now.'}</p>
     {mode==='register'&&<input placeholder="Full name" required value={f.name} onChange={e=>setF({...f,name:e.target.value})}/>}
     <input placeholder="Email" type="email" required value={f.email} onChange={e=>setF({...f,email:e.target.value})}/>
-    <input placeholder="Password" type="password" required value={f.password} onChange={e=>setF({...f,password:e.target.value})}/>
+    <input placeholder="Password" type="password" required minLength={mode==='register'?8:undefined} autoComplete={mode==='register'?'new-password':'current-password'} value={f.password} onChange={e=>setF({...f,password:e.target.value})}/>
     {err&&<p className="alert">{err}</p>}
     <button className="btn primary big full" disabled={!!busy} aria-busy={busy==='submit'}>{busy==='submit'?<><span className="spinner" aria-hidden="true"/>Please wait…</>:mode==='login'?'Login as Customer':'Register as Customer'}</button>
     <button type="button" className="btn full" onClick={google} disabled={!!busy}>{busy==='google'?'Connecting…':'Continue with Google'}</button>

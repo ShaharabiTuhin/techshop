@@ -5,12 +5,13 @@ export function ShopProvider({children}){
   const [cart,setCart]=useState(()=>load('ts_cart',[])); const [wish,setWish]=useState(()=>load('ts_wish',[]));
   const [compare,setCompare]=useState(()=>load('ts_compare',[])); const [user,setUser]=useState(()=>load('ts_user',null)); const [toast,setToast]=useState('');
   useEffect(()=>localStorage.setItem('ts_cart',JSON.stringify(cart)),[cart]); useEffect(()=>localStorage.setItem('ts_wish',JSON.stringify(wish)),[wish]); useEffect(()=>localStorage.setItem('ts_compare',JSON.stringify(compare)),[compare]); useEffect(()=>localStorage.setItem('ts_user',JSON.stringify(user)),[user]);
-  const toastTimer=useRef(null); const notify=(m)=>{setToast(''); requestAnimationFrame(()=>setToast(m)); clearTimeout(toastTimer.current); toastTimer.current=setTimeout(()=>setToast(''),2600)};
+  const toastTimer=useRef(null); const notify=(m,action)=>{setToast(''); requestAnimationFrame(()=>setToast(action?{message:m,action}:m)); clearTimeout(toastTimer.current); toastTimer.current=setTimeout(()=>setToast(''),action?4500:2600)};
   const value=useMemo(()=>({cart,wish,compare,user,setUser,toast,notify,
-    addCart:(p)=>{setCart(c=>{const f=c.find(x=>x.slug===p.slug); return f?c.map(x=>x.slug===p.slug?{...x,qty:x.qty+1}:x):[...c,{...p,qty:1}]}); notify('Added to cart')},
-    removeCart:(slug)=>setCart(c=>c.filter(x=>x.slug!==slug)), setQty:(slug,q)=>setCart(c=>c.map(x=>x.slug===slug?{...x,qty:Math.max(1,q)}:x)), clearCart:()=>setCart([]),
+    addCart:(p)=>{setCart(c=>{const f=c.find(x=>x.slug===p.slug); return f?c.map(x=>x.slug===p.slug?{...x,qty:Math.min(20,(x.qty||1)+1)}:x):[...c,{...p,qty:1}]}); notify('Added to cart')},
+    removeCart:(slug)=>setCart(c=>c.filter(x=>x.slug!==slug)), setQty:(slug,q)=>setCart(c=>c.map(x=>x.slug===slug?{...x,qty:Math.min(20,Math.max(1,Math.floor(q)||1))}:x)), clearCart:()=>setCart([]),
     toggleWish:(p)=>{const has=wish.some(x=>x.slug===p.slug); setWish(w=>has?w.filter(x=>x.slug!==p.slug):[...w,p]); notify(has?'Removed from wishlist':'Saved to wishlist');},
-    toggleCompare:(p)=>{setCompare(c=>c.find(x=>x.slug===p.slug)?c.filter(x=>x.slug!==p.slug):c.length>=3?c:[...c,p]);},
+    toggleCompare:(p)=>{const has=compare.some(x=>x.slug===p.slug); if(has){setCompare(c=>c.filter(x=>x.slug!==p.slug)); notify('Removed from compare');} else if(compare.length>=3){notify('Compare is full (max 3) — remove one first',{label:'View compare',to:'/compare'});} else {setCompare(c=>[...c,p]); notify('Item added for comparing',{label:'View compare',to:'/compare'});}},
+    clearWish:()=>{setWish([]);notify('Wishlist cleared')}, clearCompare:()=>{setCompare([]);notify('Compare cleared')},
     cartTotal:cart.reduce((s,x)=>s+x.price*x.qty,0), cartCount:cart.reduce((s,x)=>s+x.qty,0)
   }),[cart,wish,compare,user,toast]);
   return <C.Provider value={value}>{children}</C.Provider>;

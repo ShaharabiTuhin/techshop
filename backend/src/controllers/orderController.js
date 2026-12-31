@@ -1,5 +1,6 @@
 import Order from '../models/Order.js'; import Product from '../models/Product.js';
 import {dbConnected} from '../config/db.js'; import {mem} from '../utils/store.js';
+import crypto from 'node:crypto';
 import {isStr,cleanStr,isIntIn} from '../utils/validate.js';
 const PAYMENTS=['Cash on Delivery','bKash','Card / EMI'];
 const STATUSES=['Pending','Confirmed','Delivered','Cancelled'];
@@ -14,6 +15,7 @@ export async function createOrder(req,res){
   for(const it of items){
     if(!isStr(it?.slug,1,200)||!isIntIn(it?.qty,1,20)) return res.status(400).json({message:'Invalid cart item'});
     wanted.set(it.slug,(wanted.get(it.slug)||0)+it.qty);
+    if(wanted.get(it.slug)>20) return res.status(400).json({message:'Maximum 20 units per product per order'});
   }
   // Prices/names come from the server catalog - client-sent price/total are
   // ignored, so a tampered cart cannot change what an order costs.
@@ -24,24 +26,26 @@ export async function createOrder(req,res){
   for(const [slug,qty] of wanted){
     const p=bySlug.get(slug);
     if(!p) return res.status(400).json({message:'A cart item is no longer available'});
-    if(Number.isFinite(p.stock)&&qty>p.stock) return res.status(400).json({message:`Only ${p.stock} left in stock: ${p.name}`});
+    if(!Number.isFinite(p.stock)||qty>p.stock) return res.status(400).json({message:`Only ${Math.max(0,p.stock||0)} left in stock: ${p.name}`});
     lines.push({slug,name:p.name,price:p.price,qty});
     subtotal+=p.price*qty;
   }
   const total=subtotal+(subtotal>50000?0:120); // same delivery rule as the cart UI
-  const data={user:{id:String(req.user.id),email:req.user.email},email:req.user.email,items:lines,total,address,phone,payment,status:'Pending',createdAt:new Date()};
+  // paymentStatus is never client-set: bKash/Card are not verified online,
+  // so every order starts Unpaid (COD = pay on delivery) until admin confirms.
+  const data={user:{id:String(req.user.id),email:req.user.email},email:req.user.email,items:lines,total,address,phone,payment,paymentStatus:'Unpaid',status:'Pending',createdAt:new Date()};
   if(dbConnected){ const o=await Order.create(data); return res.status(201).json(o); }
-  const o={_id:'o'+Date.now(),...data}; mem.orders.unshift(o); res.status(201).json(o);
+  const o={_id:'o-'+crypto.randomUUID(),...data}; mem.orders.unshift(o); res.status(201).json(o);
 }
 // Ownership: a customer only ever sees orders whose user.id is their own.
 // There is deliberately no GET /orders/:id endpoint, so guessing another
 // customer's order id returns nothing (404 from the router).
 export async function myOrders(req,res){
-  const items=dbConnected? await Order.find({'user.id':String(req.user.id)}).sort({createdAt:-1}).lean()
-                           : mem.orders.filter(o=>String(o.user.id)===String(req.user.id));
+  const items=dbConnected? await Order.find({'user.id':String(req.user.id)}).sort({createdAt:-1}).limit(200).lean()
+                           : mem.orders.filter(o=>String(o.user.id)===String(req.user.id)).slice(0,200);
   res.json(items);
 }
-export async function allOrders(req,res){ res.json(dbConnected? await Order.find().sort({createdAt:-1}).lean() : mem.orders); }
+export async function allOrders(req,res){ res.json(dbConnected? await Order.find().sort({createdAt:-1}).limit(500).lean() : mem.orders.slice(0,500)); }
 export async function updateOrderStatus(req,res){
   const status=req.body?.status, id=req.params.id;
   if(!STATUSES.includes(status)||!isStr(id,1,64)) return res.status(400).json({message:'Invalid order status'});

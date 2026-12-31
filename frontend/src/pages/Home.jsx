@@ -1,12 +1,12 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {api,productsOf,imgUrl} from '../services/api';
+import {api,productsOf,imgUrl,fmt} from '../services/api';
 import ProductCard from '../components/ProductCard';
 import {ProductSkeletons,EmptyState} from '../components/Skeleton';
 import AiPcBuild from '../components/AiPcBuild';
 import ErrorBoundary from '../components/ErrorBoundary';
 import {iconData} from '../components/brandAssets';
-import {fetchOffers,loadLocalOffers,DEFAULT_OFFERS} from '../lib/offers';
+import {fetchOffers,loadLocalOffers,DEFAULT_OFFERS,isSeededBrandDefaults} from '../lib/offers';
 
 /* Home redesign (2026-12-31): layout ideas adapted from Tuhin's own older
    TechMart design — slim utility bar, pill rows, navy hero carousel,
@@ -35,15 +35,16 @@ function HeroCarousel({all,slides}){
   const [i,setI]=useState(0); const [paused,setPaused]=useState(false);
   const touchX=useRef(null);
   const go=n=>setI((n+SLIDES.length)%SLIDES.length);
+  useEffect(()=>{ if(i>=SLIDES.length) setI(0); },[SLIDES.length]); // slides load async
   useEffect(()=>{
-    if(paused||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const t=setInterval(()=>setI(v=>(v+1)%SLIDES.length),3000);
+    if(paused||SLIDES.length<2||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const t=setInterval(()=>setI(v=>(v+1)%SLIDES.length),3000); // hero auto-slide 3s
     return ()=>clearInterval(t);
-  },[paused]);
+  },[paused,SLIDES.length]);
   const imgFor=s=>s.image||all.find(p=>p.slug===s.productSlug)?.image||all.find(p=>p.category===s.cat&&p.image)?.image||'';
   return <section className="tm-hero" aria-roledescription="carousel" aria-label="Featured offers"
       onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)}
-      onFocus={()=>setPaused(true)} onBlur={()=>setPaused(false)}
+      onFocus={()=>setPaused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setPaused(false)}}
       onTouchStart={e=>{touchX.current=e.touches[0].clientX}}
       onTouchEnd={e=>{if(touchX.current==null)return;const d=e.changedTouches[0].clientX-touchX.current;if(Math.abs(d)>42)go(i+(d<0?1:-1));touchX.current=null}}>
     {SLIDES.map((s,n)=>(
@@ -98,20 +99,23 @@ function SlideRail({items,kind,label,render}){
     const t=setInterval(()=>setOffset(o=>o+1),2000);
     return ()=>clearInterval(t);
   },[sliding,paused,items.length]);
+  // Continuous queue, no jump on wrap: duplicated first window is identical
+  // to offset 0, so snapping back instantly after the slide is invisible.
+  const wrapBack=()=>{ if(offset<items.length)return; setInstant(true); setOffset(0);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>setInstant(false))); };
   useEffect(()=>{
     if(offset<items.length)return;
-    const t=setTimeout(()=>{ setInstant(true); setOffset(0);
-      requestAnimationFrame(()=>requestAnimationFrame(()=>setInstant(false))); },650);
+    const t=setTimeout(wrapBack,780); // fallback if transitionend is missed
     return ()=>clearTimeout(t);
   },[offset,items.length]);
   const shown=sliding?[...items,...Array.from({length:visible},(_,n)=>items[n%items.length])]:items;
   return <div className="tm-rail" role="region" aria-roledescription="carousel" aria-label={label}
       onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)}
-      onFocus={()=>setPaused(true)} onBlur={()=>setPaused(false)}
+      onFocus={()=>setPaused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setPaused(false)}}
       onTouchStart={()=>setPaused(true)} onTouchEnd={()=>setPaused(false)}>
     <div className="tm-rail-track" style={{'--vis':visible,
         transform:`translateX(-${offset*(100/visible)}%)`,
-        transition:instant?'none':undefined}}>
+        transition:instant?'none':undefined}} onTransitionEnd={wrapBack}>
       {shown.map((item,n)=><div key={(item.id||item.title||n)+'-'+n} className="tm-rail-slide"
         aria-hidden={sliding&&n>=items.length?true:undefined}>{render(item)}</div>)}
     </div>
@@ -144,25 +148,55 @@ export default function Home(){
   const topDeals=useMemo(()=>{ const picked=offerProducts('top-deals');
     return [...picked,...deals.filter(p=>!picked.some(x=>x.slug===p.slug))].slice(0,8); },[offers,all,deals]);
   const featuredPicked=offerProducts('featured');
-  const dailyOffers=byPlacement('daily-offers').length?byPlacement('daily-offers')
-    :DEFAULT_OFFERS.filter(o=>o.placement==='daily-offers');
+  // Daily Offers: SPECIFIC products only (productSlug required), max 20.
+  // Category-only cards never render; seeded defaults are 18 products.
+  const dailyPicked=byPlacement('daily-offers').filter(o=>o.productSlug);
+  const dailyOffers=(dailyPicked.length?dailyPicked
+    :DEFAULT_OFFERS.filter(o=>o.placement==='daily-offers')).slice(0,20);
   const brandOffers=byPlacement('top-brands').length?byPlacement('top-brands')
     :DEFAULT_OFFERS.filter(o=>o.placement==='top-brands');
+  // Admin customised Top Brands => override wins. Untouched seeded defaults
+  // => recompute below from units sold by brand.
+  const brandOverride=brandOffers.length>0&&!isSeededBrandDefaults(offers);
   const bannerOffer=byPlacement('category-banner')[0];
   const brands=useMemo(()=>{
     const count={}; all.forEach(p=>{if(p.brand)count[p.brand]=(count[p.brand]||0)+1});
     return Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,11).map(([b])=>b);
   },[all]);
   const catImg=slug=>all.find(p=>p.category===slug&&p.image)?.image||'';
-  const showcase=brandOffers.map(o=>{
+  const offerCard=o=>{
       const prod=all.find(p=>p.slug===o.productSlug);
       const brand=o.brand||prod?.brand||o.title;
       const items=all.filter(p=>p.brand===brand);
-      const img=o.image||prod?.image||(items.find(p=>p.category===o.cat&&p.image)||items.find(p=>p.image))?.image||catImg(o.cat);
+      const ps5=/sony/i.test(brand)&&/ps5|gaming/i.test(`${o.title} ${o.eyebrow}`);
+      const img=ps5?'':(o.image||prod?.image||(items.find(p=>p.category===o.cat&&p.image)||items.find(p=>p.image))?.image||catImg(o.cat));
       // Manual discount only: "Up to % off" solely from admin-set discountPct.
-      return {id:o.id,brand,tag:o.eyebrow||o.sub||'',img,off:Number(o.discountPct)||0,
-        to:o.to||`/shop?q=${encodeURIComponent(brand)}`};
-    });
+      return {id:o.id,brand,name:o.title||brand,tag:o.eyebrow||o.sub||'',img,ps5,
+        off:Number(o.discountPct)||0,to:o.to||`/shop?q=${encodeURIComponent(brand)}`};
+    };
+  // Most-sell Top Brands: total units sold per brand from the catalog.
+  // Hikvision/CCTV is excluded and the Sony PS5 gaming card takes its place.
+  const computedBrands=useMemo(()=>{
+    const byBrand={};
+    all.forEach(p=>{ if(!p.brand) return;
+      const b=byBrand[p.brand]||(byBrand[p.brand]={brand:p.brand,sold:0,top:null,cats:{}});
+      b.sold+=Number(p.sold)||0; b.cats[p.category]=(b.cats[p.category]||0)+(Number(p.sold)||0);
+      if(!b.top||(Number(p.sold)||0)>(Number(b.top.sold)||0)) b.top=p; });
+    const CAT_TAG={laptop:'Laptops & gaming','graphics-card':'Graphics cards',monitor:'Monitors & displays',
+      router:'Networking & Wi-Fi',gadget:'Gadgets & accessories',storage:'Storage & SSD',processor:'Processors',
+      motherboard:'Motherboards',ram:'Memory & RAM',printer:'Printers',office:'Office IT',cctv:'CCTV & security'};
+    const ranked=Object.values(byBrand).filter(b=>!/hikvision/i.test(b.brand)&&!/^sony$/i.test(b.brand))
+      .sort((a,b)=>b.sold-a.sold).slice(0,5)
+      .map(b=>{ const cat=Object.entries(b.cats).sort((x,y)=>y[1]-x[1])[0]?.[0];
+        return {id:'sold-'+b.brand,brand:b.brand,name:b.brand,tag:CAT_TAG[cat]||'Top selling',
+          img:b.top?.image||'',sold:b.sold,off:0,to:`/shop?q=${encodeURIComponent(b.brand)}`}; });
+    const sonySold=byBrand['Sony']?.sold||0;
+    ranked.splice(1,0,{id:'sold-sony-ps5',brand:'Sony',name:'Sony PS5',tag:'PS5 & gaming',
+      img:'',ps5:true,sold:sonySold,off:0,to:'/shop?q=Sony'});
+    return ranked;
+  },[all]);
+  const showcase=brandOverride?brandOffers.map(offerCard)
+    :(all.length?computedBrands:brandOffers.map(offerCard));
 
   return <main className="tm-home">
     <HeroCarousel all={all} slides={byPlacement('hero')}/>
@@ -201,13 +235,15 @@ export default function Home(){
 
     <section aria-label="Top brands">
       <SectionHead grey="Top" blue="Tech Brands" to="/shop"/>
-      <SlideRail items={showcase} kind="brand" label="Top Tech Brands" render={({brand,tag,img,off,to})=>(
-        <Link className="tm-brandcard" to={to}>
+      <SlideRail items={showcase} kind="brand" label="Top Tech Brands" render={({brand,name,tag,img,off,to,sold,ps5})=>(
+        <Link className="tm-brandcard" to={to} aria-label={`${name||brand} — shop now`}>
           {tag&&<span className="tm-brandcard-tag">{tag}</span>}
-          <span className="tm-brandcard-name">{brand}</span>
+          <span className="tm-brandcard-name">{name||brand}</span>
+          {sold>0&&<span className="tm-brandcard-sold">{sold.toLocaleString()} sold</span>}
           {off>0&&<span className="tm-brandcard-off">Up to {off}% off</span>}
           <span className="tm-brandcard-media" aria-hidden="true">
-            {img?<img src={imgUrl(img,520)} alt="" width="520" height="380" loading="lazy" decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
+            {ps5?<span className="tm-ps5-badge">PS5</span>
+            :img?<img src={imgUrl(img,520)} alt="" width="520" height="380" loading="lazy" decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
                 :<img src={iconData} alt="" width="140" height="140" loading="lazy"/>}
           </span>
         </Link>)}/>
@@ -217,12 +253,15 @@ export default function Home(){
       <SectionHead grey="Daily" blue="Offers" to="/shop?sort=popular"/>
       <SlideRail items={dailyOffers} kind="daily" label="Daily Offers" render={o=>{
         const prod=all.find(p=>p.slug===o.productSlug);
-        const img=o.image||prod?.image||catImg(o.cat);
+        const img=o.image||prod?.image||'';
+        const price=prod?.price||o.price;
         const off=Number(o.discountPct)||0; // manual admin discount only
-        return <Link className="tm-offer" to={o.to||(prod?`/product/${prod.slug}`:'/shop')}>
+        return <Link className="tm-offer" to={prod?`/product/${prod.slug}`:(o.to||'/shop')}>
           <span className="tm-offer-media">{img?<img src={imgUrl(img,420)} alt="" width="420" height="300" loading="lazy" decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>:<img src={iconData} alt="" width="110" height="110" loading="lazy"/>}</span>
-          <b>{o.title||prod?.name||o.eyebrow}</b>
-          {off>0&&<span>Up to {off}% off</span>}
+          <b>{prod?.name||o.title}</b>
+          {(prod?.brand||o.brand)&&<small className="tm-offer-brand">{prod?.brand||o.brand}</small>}
+          {price>0&&<span className="tm-offer-price">{fmt(price)}</span>}
+          {off>0&&<span className="tm-offer-off">Up to {off}% off</span>}
         </Link>;}}/>
     </section>
 

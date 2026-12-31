@@ -15,7 +15,7 @@ export async function register(req,res){
   if(dbConnected){ if(await User.findOne({email})) return res.status(409).json({message:'Email already registered'});
     const u=await User.create({name,email,passwordHash:hash,role:'customer'}); return res.status(201).json({user:pub(u),token:signToken(u)}); }
   if(mem.users.find(u=>u.email===email)) return res.status(409).json({message:'Email already registered'});
-  const u={id:'u'+Date.now(),name,email,passwordHash:hash,role:'customer'}; mem.users.push(u);
+  const u={id:'u-'+crypto.randomUUID(),name,email,passwordHash:hash,role:'customer'}; mem.users.push(u);
   res.status(201).json({user:pub(u),token:signToken(u)});
 }
 export async function demoLogin(req,res){
@@ -45,6 +45,7 @@ export async function adminLogin(req,res){
   // Env admin: only when ADMIN_EMAIL + a real ADMIN_PASSWORD are set in the
   // hosting env. There is NO hard-coded fallback password.
   const ADMIN_EMAIL=cleanEmail(process.env.ADMIN_EMAIL||''), ADMIN_PASSWORD=process.env.ADMIN_PASSWORD||'';
+  if(ADMIN_PASSWORD&&ADMIN_PASSWORD.length<12) console.warn('[auth] ADMIN_PASSWORD is shorter than 12 characters — set a strong unique password in the hosting env.');
   if(ADMIN_EMAIL&&ADMIN_PASSWORD&&email===ADMIN_EMAIL&&safeEqual(password,ADMIN_PASSWORD)){
     const u={id:'admin-1',name:process.env.ADMIN_NAME||'Store Admin',email,role:'admin'};
     return res.json({user:u,token:signToken(u)});
@@ -62,14 +63,24 @@ export async function firebaseLogin(req,res){
   const admin=firebaseAdmin(); if(!admin) return res.status(503).json({message:'Firebase Admin not configured on server'});
   let decoded; try{ decoded=await admin.auth().verifyIdToken(idToken); }catch{ return res.status(401).json({message:'Invalid Firebase token'}); }
   const email=cleanEmail(decoded.email||''); if(!isEmail(email)) return res.status(400).json({message:'Firebase account has no email'});
+  // An unverified Firebase email proves nothing: anyone can register a
+  // Firebase account with someone else's email. Never link by email alone.
+  if(decoded.email_verified!==true) return res.status(401).json({message:'Please verify your email first'});
+  // Admin via Firebase only from the custom claim, never from a DB row that
+  // happens to share the email (same rule as requireAuth).
+  const claimRole=decoded.admin===true?'admin':'customer';
   const name=cleanStr(decoded.name||email.split('@')[0],80);
   if(dbConnected){
     let u=await User.findOne({email});
     // Random unusable password hash (never the uid, which is not a secret).
-    if(!u) u=await User.create({name,email,passwordHash:await bcrypt.hash(crypto.randomBytes(32).toString('hex'),10),role:'customer'});
-    return res.json({user:pub(u),token:signToken(u)});
+    if(!u) u=await User.create({name,email,passwordHash:await bcrypt.hash(crypto.randomBytes(32).toString('hex'),10),role:'customer',firebaseUid:decoded.uid});
+    else if(u.firebaseUid&&u.firebaseUid!==decoded.uid) return res.status(401).json({message:'This email is linked to a different sign-in'});
+    else if(!u.firebaseUid){ u.firebaseUid=decoded.uid; await u.save(); }
+    const safe={...pub(u),role:claimRole};
+    return res.json({user:safe,token:signToken({...u.toObject(),role:claimRole})});
   }
   let u=mem.users.find(x=>x.email===email);
   if(!u){ u={id:'fb-'+decoded.uid,name,email,role:'customer'}; mem.users.push(u); }
-  res.json({user:pub(u),token:signToken(u)});
+  const safe={...pub(u),role:claimRole};
+  res.json({user:safe,token:signToken({...u,role:claimRole})});
 }

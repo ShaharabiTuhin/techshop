@@ -10,7 +10,7 @@ export default function AdminLogin(){
     <input placeholder="Admin email" type="email" required value={f.email} onChange={e=>setF({...f,email:e.target.value})}/>
     <input placeholder="Admin password" type="password" required value={f.password} onChange={e=>setF({...f,password:e.target.value})}/>
     {err&&<p className="alert">{err}</p>}
-    <button className="btn big full" style={{background:'#fff',color:'#0369a1'}}>Login to Dashboard</button>
+    <button className="btn big full" style={{background:'#fff',color:'#1b2480'}}>Login to Dashboard</button>
     <p className="center"><Link to="/login" style={{color:'#fff',fontWeight:600}}>← Back to Customer Login</Link></p>
   </form></main>;
 }

@@ -6,7 +6,7 @@ import Logo from './Logo';
 const cats=[['laptop','Laptop'],['processor','Processor'],['graphics-card','Graphics Card'],['monitor','Monitor'],['router','Router'],['cctv','CCTV'],['printer','Printer'],['gadget','Gadget'],['office','Office']];
 
 export default function Header(){
-  const {cartCount,wish,user,setUser}=useShop();
+  const {cartCount,wish,compare,user,setUser}=useShop();
   const [q,setQ]=useState('');
   const nav=useNavigate(); const loc=useLocation(); const activeCat=loc.pathname==='/shop'?new URLSearchParams(loc.search).get('category'):null; const deb=useRef(null); const typed=useRef(false);
   // Debounced live search: one navigation after typing pauses, not per keystroke.
@@ -41,6 +41,7 @@ export default function Header(){
           <button className="linkbtn" onClick={()=>{setUser(null); localStorage.removeItem('ts_token')}}>Logout ({user.name?.split(' ')[0]})</button>
         </>:<>
           <Link to="/wishlist">♡ Wish ({wish.length})</Link>
+          <Link to="/compare" title="Compare products">⇄ Compare ({compare?.length||0})</Link>
           <Link to="/cart">Cart (<span key={cartCount} className="count-pop">{cartCount}</span>)</Link>
           {user?<>
             <Link to="/profile">Profile</Link>

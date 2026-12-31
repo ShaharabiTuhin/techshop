@@ -2,7 +2,9 @@ import test from 'node:test'; import assert from 'node:assert';
 process.env.JWT_SECRET='test-secret-test-secret-test-secret-123456';
 const {demoLogin,register,login,adminLogin}=await import('../src/controllers/authController.js');
 const {createOrder,myOrders,updateOrderStatus}=await import('../src/controllers/orderController.js');
-const {createProduct}=await import('../src/controllers/productController.js');
+const {createProduct,updateProduct}=await import('../src/controllers/productController.js');
+const {addReview,productReviews,addFeedback}=await import('../src/controllers/reviewController.js');
+const {replaceOffers,listOffers}=await import('../src/controllers/offerController.js');
 const {mem}=await import('../src/utils/store.js');
 const {rateLimit}=await import('../src/middleware/rateLimit.js');
 
@@ -64,4 +66,56 @@ test('rate limiter blocks after max attempts',()=>{
   for(let i=0;i<3;i++){ const res=mockRes(); mw({ip:'1.2.3.4',baseUrl:'/api',path:'/auth/login'},res,()=>passed++);
     if(i===2) assert.equal(res.statusCode,429); }
   assert.equal(passed,2);
+});
+
+test('order merged duplicate qty is capped and payment starts Unpaid',async()=>{
+  const p=mem.products[0];
+  const over=mockRes();
+  await createOrder({user:{id:'cust-2',email:'c2@example.com'},
+    body:{items:[{slug:p.slug,qty:20},{slug:p.slug,qty:1}],address:'Agrabad, Chattogram',phone:'01700000000',payment:'bKash',paymentStatus:'Paid'}},over);
+  assert.equal(over.statusCode,400);
+  const ok=mockRes();
+  await createOrder({user:{id:'cust-2',email:'c2@example.com'},
+    body:{items:[{slug:p.slug,qty:1}],address:'Agrabad, Chattogram',phone:'01700000000',payment:'bKash',paymentStatus:'Paid',coupon:'FREE100'}},ok);
+  assert.equal(ok.statusCode,201); assert.equal(ok.body.paymentStatus,'Unpaid');
+  assert.equal(ok.body.total,p.price+(p.price>50000?0:120)); // fake coupon ignored
+});
+test('reviews need a real product, server name, and hide email publicly',async()=>{
+  const fake=mockRes();
+  await addReview({user:{id:'cust-3',email:'c3@example.com',name:'C Three'},
+    body:{productSlug:'no-such-product',productName:'Fake',rating:5,comment:'hi'}},fake);
+  assert.equal(fake.statusCode,404);
+  const p=mem.products[0]; const ok=mockRes();
+  await addReview({user:{id:'cust-3',email:'c3@example.com',name:'C Three'},
+    body:{productSlug:p.slug,productName:'Tampered Name',rating:5,comment:'good'}},ok);
+  assert.equal(ok.statusCode,201); assert.equal(ok.body.productName,p.name);
+  assert.equal(ok.body.email,undefined);
+  const pub=mockRes(); await productReviews({params:{slug:p.slug}},pub);
+  assert.ok(pub.body.length>=1); assert.ok(pub.body.every(r=>r.email===undefined));
+});
+test('feedback topic is whitelisted',async()=>{
+  const res=mockRes();
+  await addFeedback({body:{name:'X',email:'x@example.com',topic:'<script>',message:'hello'}},res);
+  assert.equal(res.statusCode,201); assert.equal(res.body.topic,'General');
+});
+test('offers survive null entries and bad links without crashing',async()=>{
+  const res=mockRes();
+  await replaceOffers({body:{offers:[null,'x',{id:'a1',placement:'hero',title:'T',to:'javascript:alert(1)',image:'data:image/svg+xml;base64,PHN2Zz4='}]}},res);
+  assert.equal(res.statusCode,503); // no DB in tests: clean 503, not a crash/hang
+  const list=mockRes(); await listOffers({},list); assert.deepEqual(list.body,{offers:[]});
+});
+test('product upload magic bytes + psu category + oldPrice validation',async()=>{
+  const fakePng=mockRes();
+  await createProduct({body:{name:'Fake Png',category:'gadget',brand:'X',price:1000,stock:1,
+    image:'data:image/png;base64,'+Buffer.from('<html>not a png</html>').toString('base64')}},fakePng);
+  assert.equal(fakePng.statusCode,400);
+  const psu=mockRes();
+  await createProduct({body:{name:'Test PSU 550W',category:'psu',brand:'X',price:4500,stock:3,image:''}},psu);
+  assert.equal(psu.statusCode,201);
+  const badOld=mockRes();
+  await updateProduct({params:{id:psu.body._id},body:{oldPrice:-500}},badOld);
+  assert.equal(badOld.statusCode,400);
+  const badDisc=mockRes();
+  await updateProduct({params:{id:psu.body._id},body:{discountPct:'50'}},badDisc);
+  assert.equal(badDisc.statusCode,400);
 });

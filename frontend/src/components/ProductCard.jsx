@@ -1,6 +1,6 @@
 import {Link} from 'react-router-dom'; import {useEffect,useRef,useState} from 'react'; import {fmt,imgUrl} from '../services/api'; import {useShop} from '../context/ShopContext'; import {iconData} from './brandAssets';
 export default function ProductCard({p,index=0}){
-  const {addCart,toggleWish,toggleCompare,wish}=useShop(); const saved=wish.some(x=>x.slug===p.slug);
+  const {addCart,toggleWish,toggleCompare,wish,compare}=useShop(); const saved=wish.some(x=>x.slug===p.slug); const comparing=(compare||[]).some(x=>x.slug===p.slug);
   const off=p.discountManual===true&&p.oldPrice>p.price?Math.round((1-p.price/p.oldPrice)*100):0; // manual admin discount only
   const [added,setAdded]=useState(false); const [imgOk,setImgOk]=useState(true); const timer=useRef(null);
   useEffect(()=>()=>clearTimeout(timer.current),[]);
@@ -14,7 +14,7 @@ export default function ProductCard({p,index=0}){
     <div className="row">
       <button className={'btn primary grow'+(added?' btn-done':'')} onClick={add} aria-live="polite">{added?'✓ Added':'Add to Cart'}</button>
       <button className={'btn ghost heart'+(saved?' on':'')} key={String(saved)} title="Wishlist" aria-label="Toggle wishlist" aria-pressed={saved} onClick={()=>toggleWish(p)}>{saved?'♥':'♡'}</button>
-      <button className="btn ghost" title="Compare" aria-label="Toggle compare" onClick={()=>toggleCompare(p)}>⇄</button>
+      <button className={'btn ghost compare-btn'+(comparing?' on':'')} title="Compare this product" aria-label={`Compare ${p.name}`} aria-pressed={comparing} onClick={()=>toggleCompare(p)}>⇄ Compare</button>
     </div>
   </article>;
 }

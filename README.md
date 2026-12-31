@@ -1,3 +1,69 @@
+## Changelog — 2026-12-31 full first-to-last audit (colour/images/slider/security)
+- One navy only, compact header/category, pill toggles, smooth hero 3s + brand/daily 2s queue slide hover-pause, Daily Offers 18 specific Admin products (cap 20), Top Brands most-sold with Sony PS5 instead of CCTV, visible Compare (card label, header count, /compare table, toast View compare), wishlist/compare remove/change/clear, min+max price filter.
+- 256/256 unique exact-model product images, 0 duplicates; stock field restored.
+- Security: Firebase verified-email/admin-claim, token revocation check, review email hidden, order qty/payment server-side, offers link/image whitelist, upload magic bytes, AI prompt-injection systemInstruction, CORS PUT, HSTS/Permissions-Policy. Backend tests 17/17.
+## Changelog — 2026-12-31 security audit round 2 (auth/IDOR/offers/AI)
+- **Firebase login hardening:** `/auth/firebase-login` now requires a
+  verified email and never grants admin from a DB row sharing the email —
+  admin via Firebase only from the `admin: true` custom claim (same rule as
+  token verification). DB-issued JWTs are re-checked against the account on
+  each request, so deletion/demotion takes effect immediately.
+- **Reviews/feedback:** public review list no longer exposes reviewer
+  emails; reviews require a real catalog product and take its name from the
+  server; feedback topic is whitelisted. List endpoints are capped.
+- **Orders:** merged duplicate-line quantity capped at 20/product, missing
+  stock no longer counts as unlimited, and `paymentStatus` always starts
+  `Unpaid` server-side (client-sent Paid/coupon/total/price ignored; COD is
+  the only working payment, bKash/Card stay preview-only).
+- **Offers:** stored links must be internal paths and images http(s) or
+  WebP/JPEG/PNG data URLs (backend + frontend), null/malformed entries no
+  longer crash the endpoint, Daily Offers cap is 20 (others 10), and a
+  missing DB returns a clean 503 so the local-demo fallback note shows.
+- **Products/upload:** `psu`/`case` categories accepted by the API (admin UI
+  already offered them); uploaded data-URL images must match their claimed
+  type by magic bytes; discount/old-price updates are type/range validated;
+  admin file picker accepts JPG/PNG/WebP only (5MB, browser-resized).
+- **AI recommendation:** instructions moved to Gemini `systemInstruction`;
+  customer text + catalog are sent as JSON data only, output slugs/
+  categories/socket/budget still re-validated, URLs stripped from reasons.
+- **Platform:** CORS now allows `PUT` (admin offers save was blocked by
+  preflight cross-origin), HSTS on HTTPS + Permissions-Policy added, async
+  controller errors return the generic 500 instead of hanging, rate-limit
+  memory hard-capped, in-memory ids are random UUIDs. Security tests: 17/17.
+- **Still required in hosting env (not code):** strong unique
+  `ADMIN_PASSWORD` (12+ chars; server warns if shorter), long `JWT_SECRET`,
+  exact `CLIENT_URL`, `TRUST_PROXY=1` behind Render/Vercel, rotate any
+  previously shared keys. No coupon/OTP system exists, so there is no code
+  to guess; demo login stays customer-only and rate-limited.
+
+## Changelog — 2026-12-31 one-navy audit + Daily products + most-sold brands + smooth slides
+- **ONE navy only:** every colour in styles/responsive/Checkout/Profile CSS
+  and inline JSX remapped to the `#0a1253` family (shades/tints) plus
+  white/black neutrals — sky/royal/teal/green/rose/purple/amber removed
+  (hue-audited: zero non-navy hues left). Solid navy or navy border;
+  light bg => dark navy text, dark navy bg => white text (alerts, badges,
+  disabled, footer, hero guarded). Logo/Lottie assets unchanged.
+- **Premium first impression:** solid navy utility strip, white header with
+  navy border/shadow + clear 48px logo, navy-bordered pill search, navy-tint
+  category bar (active = solid navy), rich navy-tint loading screen with
+  logo on a white card (no washed white), deep-navy hero.
+- **Smooth animation:** hero 3s crossfade+slide with staggered copy and
+  media settle; Top Brands/Daily 2s continuous queue (duplicated wrap
+  window + transition-end snap = no jump), hover/focus/touch pause,
+  `prefers-reduced-motion` disables slide transitions. Pill toggles 44x24.
+- **Daily Offers = specific products:** 18 default products (real slugs),
+  admin-changeable 15-20 (cap 20 in OffersAdmin + backend; other placements
+  cap 10), picker auto-fill kept, category-only cards rejected in admin and
+  never rendered; Home shows product name/brand/price/image, manual
+  discount only. Old seeded category defaults auto-migrate.
+- **Top Tech Brands = most-sold:** computed from total units sold by brand
+  (TP-Link, ASUS, MSI, Gigabyte, Intel on current catalog) with sold counts;
+  Hikvision/CCTV excluded, Sony PS5 gaming card in its place (default and
+  computed). Any admin edit to those cards overrides the computation.
+- Cart/shop overlap guards + responsive stacking re-verified; AI result
+  stays blank until Recommend; compact organised footer kept. Build passes.
+  NOT pushed (held for Tuhin's check).
+
 ## Changelog — 2026-12-31 compact organised footer
 - Footer smaller/organised: 3-column grid (brand | Popular Categories |
   Customer Services), tighter padding/gaps/font, 28px logo, compact link
@@ -304,9 +370,11 @@ cd ../frontend && npm run build
   that was ever shared. `VITE_FIREBASE_*` web config is public by design —
   protect it with Firebase rules / API-key restrictions, not secrecy.
 - **Known limits / next steps:** JWT is stored in `localStorage` (keep XSS
-  surface at zero; consider httpOnly cookies + CSRF tokens for a real
-  launch), no email verification / password reset yet, no audit log,
-  in-memory demo store is not for production data.
+  surface at zero — no `dangerouslySetInnerHTML`/`innerHTML` sinks in the
+  frontend; consider httpOnly cookies + CSRF tokens for a real launch), no
+  password reset yet, no audit log, stock is checked but not decremented/
+  reserved on order (confirm before dispatch), in-memory demo store and
+  in-memory rate limiting are not for multi-instance production.
 
 ## Project structure
 

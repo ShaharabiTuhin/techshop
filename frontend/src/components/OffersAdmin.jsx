@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {api} from '../services/api';
-import {PLACEMENTS,DEFAULT_OFFERS,fetchOffers,persistOffers} from '../lib/offers';
+import {PLACEMENTS,DEFAULT_OFFERS,fetchOffers,persistOffers,capForPlacement} from '../lib/offers';
 import ProductCombobox from './ProductCombobox';
 import {fmt} from '../services/api';
 
@@ -35,9 +35,13 @@ export default function OffersAdmin({products}){
     setNote(`Auto-filled from ${p._source==='db'?'database':'catalog (fallback)'} product: ${p.name} — ${fmt(p.price)}. Discount stays blank unless you set it manually.`);
   };
   const submit=e=>{ e.preventDefault();
-    // Admin may keep 3-10 offers per placement, as they wish.
-    if(!form.id && offers.filter(o=>o.placement===form.placement).length>=10){
-      setNote('This placement already has 10 offers (max). Remove one first — keep 3-10 per placement.');
+    // Caps: Daily Offers 15-20 specific products (max 20), others max 10.
+    const cap=capForPlacement(form.placement);
+    if(form.placement==='daily-offers'&&!form.productSlug){
+      setNote('Daily Offers must be a specific product — pick one from the product search above (it auto-fills name, price, image, brand and link). Category cards are not allowed.');
+      return; }
+    if(!form.id && offers.filter(o=>o.placement===form.placement).length>=cap){
+      setNote(`This placement already has ${cap} offers (max). Remove one first.`);
       return; }
     const item={...form,id:form.id||('o'+Date.now())};
     const next=form.id?offers.map(o=>o.id===form.id?item:o):[...offers,item];
@@ -46,11 +50,15 @@ export default function OffersAdmin({products}){
     <input value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})} {...props}/></label>;
   return <div className="panel offers-admin">
     <h3>🎯 Offers & Placement</h3>
-    <p className="muted">{PLACEMENTS.map(([v,l])=>`${l}: ${offers.filter(o=>o.placement===v).length}/10`).join(' • ')}</p>
+    <p className="muted">{PLACEMENTS.map(([v,l])=>`${l}: ${offers.filter(o=>o.placement===v).length}/${capForPlacement(v)}`).join(' • ')}</p>
     <p className="muted">Choose where each offer/product appears: hero slide, top deals,
       Top Tech Brands, daily offers, featured, or category banner. Hero slides change
-      every 3 seconds; Top Tech Brands and Daily Offers slide every 2 seconds and
-      pause on hover; hero slides every 3 seconds and pause on hover. Keep 3-10 offers per placement, as you wish. Discount % is manual only — blank means no “Up to % off”.</p>
+      every 3 seconds; Top Tech Brands and Daily Offers slide every 2 seconds in a
+      continuous queue and pause on hover/focus. Daily Offers = 15-20 specific
+      products (pick from product search — auto-fills name/price/image/link);
+      every other placement max 10. Top Tech Brands auto-computes from units
+      sold by brand (Sony PS5 gaming card included) until you edit those cards —
+      your edits then override. Discount % is manual only — blank means no “Up to % off”.</p>
     {note&&<p className="notice" role="status">{note}</p>}
     <div className="offers-list">
       {offers.map(o=><div key={o.id} className="offer-row">

@@ -10,10 +10,14 @@ if(process.env.TRUST_PROXY==='1') app.set('trust proxy',1);
 // No wildcard reflection; credentials only for listed origins.
 const origins=(process.env.CLIENT_URL||'http://localhost:5173').split(',').map(s=>s.trim()).filter(Boolean);
 app.use(cors({origin:(origin,cb)=>cb(null,!origin||origins.includes(origin)),credentials:true,
-  methods:['GET','POST','PATCH','DELETE'],allowedHeaders:['Content-Type','Authorization']}));
+  methods:['GET','POST','PUT','PATCH','DELETE'],allowedHeaders:['Content-Type','Authorization']}));
 app.use((req,res,next)=>{ // basic security headers for the API
   res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer',
-           'Content-Security-Policy':"default-src 'none'",'Cache-Control':'no-store'}); next(); });
+           'Content-Security-Policy':"default-src 'none'",'Cache-Control':'no-store',
+           'Permissions-Policy':'camera=(), microphone=(), geolocation=()'});
+  if(req.secure||req.headers['x-forwarded-proto']==='https')
+    res.set('Strict-Transport-Security','max-age=31536000; includeSubDomains');
+  next(); });
 app.use(express.json({limit:'1mb'}));
 app.use('/api',api);
 app.use((err,req,res,next)=>{

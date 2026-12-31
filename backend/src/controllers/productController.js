@@ -1,6 +1,7 @@
+import crypto from 'node:crypto';
 import Product from '../models/Product.js'; import {dbConnected} from '../config/db.js'; import {mem} from '../utils/store.js';
 import {isStr,cleanStr,isIntIn,isNumIn} from '../utils/validate.js';
-const CATEGORIES=['laptop','processor','graphics-card','motherboard','ram','storage','monitor','router','cctv','printer','gadget','office'];
+const CATEGORIES=['laptop','processor','graphics-card','motherboard','ram','storage','monitor','router','cctv','printer','gadget','office','psu','case'];
 const strParam=(v)=>typeof v==='string'?v.slice(0,200):'';
 export async function listProducts(req,res){
   const q=strParam(req.query.q),category=strParam(req.query.category),brand=strParam(req.query.brand),
@@ -26,7 +27,12 @@ function imageError(image){
     const m=image.match(/^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/);
     if(!m) return 'Only WebP/JPEG/PNG image uploads are allowed'; // SVG/data:text/html etc. rejected
     if(image.length>MAX_IMAGE_CHARS) return 'Image too large after resize - please use a smaller image';
-    return null;
+    // Magic bytes must match the claimed type (label alone is not proof).
+    const head=Buffer.from(m[2].slice(0,64),'base64');
+    const ok=m[1]==='png'?head.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]))
+      :m[1]==='jpeg'?head[0]===0xff&&head[1]===0xd8&&head[2]===0xff
+      :head.subarray(0,4).toString('ascii')==='RIFF'&&head.subarray(8,12).toString('ascii')==='WEBP';
+    return ok?null:'Image file content does not match its type';
   }
   if(image.length>2048) return 'Image URL is not valid';
   try{ const u=new URL(image); if(!['http:','https:'].includes(u.protocol)||u.username||u.password) return 'Image URL is not valid'; }
@@ -44,20 +50,22 @@ export async function createProduct(req,res){
      !isIntIn(stock,0,100000)||(oldPrice!==null&&!isNumIn(oldPrice,1,10000000)))
     return res.status(400).json({message:'Valid name, category, price and stock are required'});
   const slugBase=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'product';
-  const data={slug:`${slugBase}-${Date.now().toString(36)}`,name,category,brand,price,oldPrice,discountManual:oldPrice!==null&&oldPrice>price,stock,
+  const data={slug:`${slugBase}-${crypto.randomBytes(4).toString('hex')}`,name,category,brand,price,oldPrice,discountManual:oldPrice!==null&&oldPrice>price,stock,
     image:typeof b.image==='string'?b.image:'',shortDescription:cleanStr(b.shortDescription,1000),
     featured:false,rating:4.5,reviews:0,sold:0,warranty:cleanStr(b.warranty,120),emiAvailable:Boolean(b.emiAvailable)};
   if(dbConnected){ const p=await Product.create(data); return res.status(201).json(p); }
-  const p={_id:'p'+Date.now(),id:'p'+Date.now(),...data}; mem.products.unshift(p); res.status(201).json(p);
+  const pid='p-'+crypto.randomUUID(); const p={_id:pid,id:pid,...data}; mem.products.unshift(p); res.status(201).json(p);
 }
 export async function updateProduct(req,res){
   const id=req.params.id, b=req.body||{};
   if(!isStr(id,1,64)) return res.status(400).json({message:'Invalid product id'});
   const patch={};
-  if(b.discountPct!==undefined){ const pct=Number(b.discountPct);
-    if(!Number.isFinite(pct)||pct<0||pct>90) return res.status(400).json({message:'Discount must be 0-90%'});
+  if(b.discountPct!==undefined){ const pct=b.discountPct;
+    if(!isNumIn(pct,0,90)) return res.status(400).json({message:'Discount must be 0-90%'});
     patch._discountPct=pct; }
-  if(b.oldPrice!==undefined) patch.oldPrice=(b.oldPrice===null||b.oldPrice==='')?null:Number(b.oldPrice);
+  if(b.oldPrice!==undefined){ if(b.oldPrice!==null&&b.oldPrice!==''&&!isNumIn(b.oldPrice,1,10000000))
+      return res.status(400).json({message:'Invalid old price'});
+    patch.oldPrice=(b.oldPrice===null||b.oldPrice==='')?null:b.oldPrice; }
   if(b.price!==undefined){ if(!isNumIn(b.price,1,10000000)) return res.status(400).json({message:'Invalid price'}); patch.price=b.price; }
   const apply=p=>{ if(!p) return null; const price=patch.price??p.price;
     if(patch._discountPct!==undefined){ p.oldPrice=patch._discountPct>0?Math.round(price/(1-patch._discountPct/100)):null; }

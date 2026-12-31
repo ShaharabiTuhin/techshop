@@ -13,7 +13,7 @@ export default function Admin(){
   // and saved as a small data URL — no separate storage needed.
   async function pickImage(e){
     const file=e.target.files?.[0]; if(!file) return;
-    if(!file.type.startsWith('image/')){ setMsg('Please choose an image file'); return; }
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type)){ setMsg('Please choose a JPG, PNG or WebP image'); e.target.value=''; return; }
     if(file.size>5*1024*1024){ setMsg('Image is larger than 5MB — please choose a smaller image'); e.target.value=''; return; }
     try{
       const bmp=await createImageBitmap(file);
@@ -100,11 +100,11 @@ export default function Admin(){
 
   {tab==='offers'&&<OffersAdmin products={products}/>}
 
-  {tab==='add'&&<form className="panel" onSubmit={add}><h3>Add Product — Category-wise</h3><div className="grid" style={{gridTemplateColumns:'1fr 1fr'}}><label>Category<select value={f.category} onChange={e=>setF({...f,category:e.target.value})} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)',marginTop:6}}>{CATS.map(c=><option key={c}>{c}</option>)}</select></label>
-  {['name','brand','price','oldPrice','stock','shortDescription'].map(k=><label key={k} style={{textTransform:'capitalize'}}>{k}<input required={['name','price'].includes(k)} value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)',marginTop:6}}/></label>)}
-  <label>Product image (upload, max 5MB — auto-resized)<input type="file" accept="image/*" onChange={pickImage} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)',marginTop:6}}/></label>
-  <label>…or image URL<input value={f.image.startsWith('data:')?'':f.image} placeholder="https://…" onChange={e=>{setF({...f,image:e.target.value});setImgInfo('');}} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)',marginTop:6}}/></label></div>
-  {f.image&&<div style={{marginTop:12}}><img src={f.image} alt="Product preview" loading="lazy" decoding="async" style={{width:160,height:120,objectFit:'cover',borderRadius:12,border:'1.5px solid rgba(14,165,233,.3)'}}/>{imgInfo&&<p className="muted">{imgInfo}</p>}</div>}
+  {tab==='add'&&<form className="panel" onSubmit={add}><h3>Add Product — Category-wise</h3><div className="grid" style={{gridTemplateColumns:'1fr 1fr'}}><label>Category<select value={f.category} onChange={e=>setF({...f,category:e.target.value})} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(53,64,140,.3)',marginTop:6}}>{CATS.map(c=><option key={c}>{c}</option>)}</select></label>
+  {['name','brand','price','oldPrice','stock','shortDescription'].map(k=><label key={k} style={{textTransform:'capitalize'}}>{k}<input required={['name','price'].includes(k)} value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(53,64,140,.3)',marginTop:6}}/></label>)}
+  <label>Product image (upload, max 5MB — auto-resized)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickImage} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(53,64,140,.3)',marginTop:6}}/></label>
+  <label>…or image URL<input value={f.image.startsWith('data:')?'':f.image} placeholder="https://…" onChange={e=>{setF({...f,image:e.target.value});setImgInfo('');}} style={{width:'100%',padding:11,borderRadius:12,border:'1.5px solid rgba(53,64,140,.3)',marginTop:6}}/></label></div>
+  {f.image&&<div style={{marginTop:12}}><img src={f.image} alt="Product preview" loading="lazy" decoding="async" style={{width:160,height:120,objectFit:'cover',borderRadius:12,border:'1.5px solid rgba(53,64,140,.3)'}}/>{imgInfo&&<p className="muted">{imgInfo}</p>}</div>}
   <button className="btn primary big" style={{marginTop:14}} disabled={adding} aria-busy={adding}>{adding?<><span className="spinner" aria-hidden="true"/>Adding…</>:`Add Product to ${f.category}`}</button></form>}
   </div></main>;
 }
