@@ -473,3 +473,8 @@ frontend/src/{components,pages,context,services}
 
 ## Changelog — 2026-12-31 (PC Builder extra stock items)
 - PC Builder: "+ Add item" — add as many extra items as wished from stock via searchable product picker (all categories: keyboard/mouse/speaker/cooler/etc.), quantity stepper, remove; total + estimated wattage update live; Add Build to Cart includes extras with quantity.
+
+## Changelog — 2026-12-31 (toggle pill, price 0, sliding rails)
+- AI PC Build toggles are now true pill switches (button role=switch + track/knob spans, 44x24 track, knob vertically centred, liquid stretch on press) — no native checkbox square box.
+- Price trailing "0" removed: non-manual old price normalises to null (not 0) and cards/details render old price only for manual admin discount.
+- Top Tech Brands / Daily Offers rails slide every 2s (hover/focus/touch pause) even when item count equals the visible window on desktop (3 brands / 6 daily) via wrap-around duplicates, so the visible window always shifts.

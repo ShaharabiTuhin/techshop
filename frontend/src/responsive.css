@@ -796,3 +796,27 @@ body footer.footer.tm-footer .tm-copy{grid-column:1/-1!important;margin:0!import
 .extra-remove{color:#0a1253!important;border-color:#9aa3d9!important}
 @media(max-width:760px){.extra-row{grid-template-columns:minmax(0,1fr) auto}
   .extra-row .combo-label{grid-column:1/-1}.extra-price{padding-bottom:0}}
+
+/* === AI toggle: true pill switch (button+span, no native checkbox box) === */
+.ai-build-toggles .pill-toggle{display:inline-flex!important;align-items:center;gap:9px;
+  min-height:40px!important;height:40px;padding:6px 14px 6px 8px!important;width:auto!important;
+  border:1.5px solid #b9bfe3!important;border-radius:999px!important;background:#fff!important;
+  color:#0a1253!important;font:inherit;font-weight:600;cursor:pointer;
+  transition:background .25s,border-color .25s,transform .15s}
+.ai-build-toggles .pill-toggle:active{transform:scale(.97,.94)}
+.ai-build-toggles .pill-toggle:focus-visible{outline:3px solid rgba(10,18,83,.35);outline-offset:2px}
+.ai-build-toggles .pill-track{position:relative;flex:0 0 44px;width:44px;height:24px;
+  border-radius:999px;background:#c3c9ea;border:2px solid #9aa3d9;box-sizing:border-box;
+  transition:background .3s,border-color .3s}
+.ai-build-toggles .pill-knob{position:absolute;top:50%;left:2px;width:16px;height:16px;
+  border-radius:50%;background:#fff;transform:translateY(-50%);
+  box-shadow:0 2px 6px rgba(10,18,83,.35);
+  transition:left .4s cubic-bezier(.34,1.8,.64,1),width .25s}
+.ai-build-toggles .pill-toggle:active .pill-knob{width:24px;border-radius:999px}
+.ai-build-toggles .pill-toggle.on{background:#e3e7fa!important;border-color:#0a1253!important}
+.ai-build-toggles .pill-toggle.on .pill-track{background:#0a1253;border-color:#0a1253}
+.ai-build-toggles .pill-toggle.on .pill-knob{left:22px}
+.ai-build-toggles .pill-toggle.on:active .pill-knob{left:14px}
+@media (prefers-reduced-motion:reduce){.ai-build-toggles .pill-knob{transition:none}}
+/* Price: old-price del only when manual discount; no trailing 0 */
+.price del{margin-left:8px}

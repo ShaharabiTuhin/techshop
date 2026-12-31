@@ -91,7 +91,7 @@ function SlideRail({items,kind,label,render}){
   const [offset,setOffset]=useState(0);
   const [paused,setPaused]=useState(false);
   const [instant,setInstant]=useState(false);
-  const sliding=items.length>visible;
+  const sliding=items.length>1; // slide even when items == visible window (e.g. 3 brands / 6 daily on desktop) — wrap duplicates fill the window
   useEffect(()=>{ setOffset(0); },[items.length,visible]);
   useEffect(()=>{
     if(!sliding||paused||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -104,7 +104,7 @@ function SlideRail({items,kind,label,render}){
       requestAnimationFrame(()=>requestAnimationFrame(()=>setInstant(false))); },650);
     return ()=>clearTimeout(t);
   },[offset,items.length]);
-  const shown=sliding?[...items,...items.slice(0,visible)]:items;
+  const shown=sliding?[...items,...Array.from({length:visible},(_,n)=>items[n%items.length])]:items;
   return <div className="tm-rail" role="region" aria-roledescription="carousel" aria-label={label}
       onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)}
       onFocus={()=>setPaused(true)} onBlur={()=>setPaused(false)}

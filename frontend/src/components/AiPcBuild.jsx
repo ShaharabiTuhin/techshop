@@ -14,6 +14,11 @@ const SLOT_LABEL = {
 // backend Gemini advisor (/recommendations/pc) first; local compatibility
 // picker + fallback catalog keep it working offline. Monitor toggle, Add All
 // and Use in PC Builder are the newer additions, kept.
+function PillToggle({checked,onChange,label}){
+  return <button type="button" role="switch" aria-checked={checked} aria-label={label}
+    className={'ai-build-check pill-toggle'+(checked?' on':'')} onClick={()=>onChange(!checked)}>
+    <span className="pill-track" aria-hidden="true"><span className="pill-knob"/></span>{label}</button>;
+}
 export default function AiPcBuild({ products: given, onUseBuild }) {
   const [minBudget, setMinBudget] = useState(50000);
   const [maxBudget, setMaxBudget] = useState(80000);
@@ -127,16 +132,10 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
           </select>
         </label>
         <div className="ai-build-toggles">
-          <label className="ai-build-check">
-            <input className="liquid-toggle" type="checkbox" checked={monitor} onChange={e => setMonitor(e.target.checked)} />
-            Monitor সহ
-          </label>
+          <PillToggle checked={monitor} onChange={setMonitor} label="Monitor সহ"/>
           {[['keyboard','Keyboard সহ'],['mouse','Mouse সহ'],['speaker','Sound system / Speaker সহ']].map(([k,l])=>(
-            <label className="ai-build-check" key={k}>
-              <input className="liquid-toggle" type="checkbox" checked={peripherals[k]}
-                onChange={e=>setPeripherals(p=>({...p,[k]:e.target.checked}))} />
-              {l}
-            </label>))}
+            <PillToggle key={k} checked={peripherals[k]} label={l}
+              onChange={v=>setPeripherals(p=>({...p,[k]:v}))}/>))}
         </div>
         <label className="ai-build-details">আর কিছু বিবেচনা করতে হবে? (optional)
           <textarea rows="2" maxLength="500" value={details} onChange={e => setDetails(e.target.value)}

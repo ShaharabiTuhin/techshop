@@ -136,7 +136,7 @@ export const normalizeProduct=(p)=>{ if(!p||typeof p!=='object') return null;
   // Discount is MANUAL only: badge/old price show only when admin set it.
   const discountManual=p.discountManual===true;
   return {...p,slug:String(p.slug||p._id||p.id||p.name||'product'),name:String(p.name||'Product'),
-    category:String(p.category||''),price,discountManual,oldPrice:discountManual?(Number(p.oldPrice)||0):0,stock:Number(p.stock??1),
+    category:String(p.category||''),price,discountManual,oldPrice:discountManual&&Number(p.oldPrice)>price?Number(p.oldPrice):null, // null (not 0) so no trailing 0 renders beside pricestock:Number(p.stock??1),
     rating:Number(p.rating)||0,reviews:Number(p.reviews)||0,sold:Number(p.sold)||0,
     image:fixImage(p.image,String(p.category||''),String(p.name||''),String(p.slug||'')),shortDescription:typeof p.shortDescription==='string'?p.shortDescription:'',
     specs:specText(p.specs),warranty:typeof p.warranty==='string'?p.warranty:''}; };
