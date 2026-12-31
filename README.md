@@ -1,3 +1,26 @@
+## Changelog — 2026-12-31 navy base + footer contrast + exact-model images + PSU fix
+- **ONE navy base** `#0a1253` (sampled deep navy, harmonised with logo blue;
+  logo unchanged): all shades derived from navy — pale navy tint section
+  bands/hero, navy buttons/badges/links/headings, card borders/shadows.
+  No bright royal blue / second blue (specificity fix for search/card
+  primary-button gradients). Contrast rule: light bg => dark navy text,
+  dark navy bg => white text; disabled buttons dark-on-pale.
+- **Footer compact:** developer info was white-on-pale (illegible) with tall
+  blank gap — now dark navy text/links on pale navy tint, tighter padding.
+- **Exact-model images:** 33 catalog items (office/CCTV/gadget) now use
+  Star Tech model-matched product images by slug (K40, GXP1610, UCM6301,
+  metal detector, Rally Bar, V39, switches, cameras, mouse/keyboard/
+  headphones...), load + visually verified; wrong-brand matches excluded
+  (APC image only on APC; Walton/Microtek generic UPS; PBX/corded/conference
+  exact or T placeholder). Fallback: type image -> T placeholder.
+- **PSU consistency:** load estimated from CPU+GPU tier, recommended =
+  load x1.35 rounded up; selected PSU wattage always >= recommended
+  (verified 40k-200k gaming/office/video).
+- **AI verified in code:** result blank before Recommend press, no
+  Gemini/API recommendation request on load/refresh (catalog fetch only),
+  cache + debounce, Monitor/Keyboard/Mouse/Speaker liquid toggles in one
+  compact row. Cart layout code verified (wide rows + sticky summary).
+
 ## Changelog — 2026-12-31 cart/shop overlap + liquid animation + AI peripherals
 - **Cart fixed:** was squeezed into the 240px shop-filter grid column
   (`.layout`) — title word-wrapped, qty overlapped price/remove. Now

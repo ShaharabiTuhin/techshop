@@ -89,9 +89,17 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
   const psuWatt = p => { const m = name(p).match(/(\d+)\s*w/); return m ? +m[1] : 0; };
   // Case: sensible mid case within budget share; PSU sized to the GPU tier.
   const casePick = cases.length ? (cases.find(c=>c.price>=2400 && c.price<=7000) || cases[0]) : null;
-  const psuPick = gpu => { if(!psus.length) return null;
-    const need = gpu ? 550 : 450;
-    return psus.find(p=>psuWatt(p)>=need) || psus[psus.length-1]; };
+  // PSU sizing: estimated load from CPU+GPU tier, recommended = load x1.35
+  // rounded up to 50W; selected PSU wattage is ALWAYS >= recommended.
+  const gpuWatt = gpu => { if(!gpu) return 0; const n=name(gpu);
+    if(/4090|4080|7900/.test(n)) return 320; if(/4070|7800|7700/.test(n)) return 220;
+    if(/4060|3060|7600|6700/.test(n)) return 170; if(/3050|6600/.test(n)) return 130;
+    if(/1650|6400|a380/.test(n)) return 80; return 150; };
+  const loadWatt = (cpu,gpu) => 90 + (/ryzen 7|ryzen 9|i7|i9/.test(name(cpu||{}))?105:65) + gpuWatt(gpu);
+  const recommendedPsu = (cpu,gpu) => Math.max(450, Math.ceil(loadWatt(cpu,gpu)*1.35/50)*50);
+  const psuPick = (gpu,cpu) => { if(!psus.length) return null;
+    const need = recommendedPsu(cpu,gpu);
+    return psus.find(p=>psuWatt(p)>=need) || null; }; // never undersized
   if (!cpus.length || !boards.length || !rams.length || !storages.length) return null;
 
   const minRam = ['office','student','general'].includes(purpose) ? 8 : 16;
@@ -125,7 +133,7 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
     for (const storage of storages)
     for (const gpu of gpuOpts)
     for (const monitor of (includeMonitor ? monitors.slice(0,6) : [null])) {
-      const psu = psuPick(gpu);
+      const psu = psuPick(gpu,cpu);
       const parts = { processor:cpu, motherboard:board, ram, storage,
         ...(gpu?{'graphics-card':gpu}:{}), ...(psu?{psu}:{}), ...(casePick?{case:casePick}:{}),
         ...(monitor?{monitor}:{}) };
@@ -151,7 +159,7 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
       const gpu = (wantGPU || !ci.igpu) ? gpus[0] : null;
       if (!board||!ram||(!ci.igpu&&!gpu)) continue;
       const monitor = includeMonitor ? monitors[0] : null;
-      const psu = psuPick(gpu);
+      const psu = psuPick(gpu,cpu);
       const parts = { processor:cpu, motherboard:board, ram, storage, ...(gpu?{'graphics-card':gpu}:{}),
         ...(psu?{psu}:{}), ...(casePick?{case:casePick}:{}), ...(monitor?{monitor}:{}) };
       const total = Object.values(parts).reduce((s,p)=>s+p.price,0);
@@ -165,8 +173,8 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
     if(pick&&!best.parts[t]){best.parts[t]=pick;best.total+=pick.price;} }
   if(best.total>budget) best.overBudget=true;
   const { parts, total, ci } = best;
-  const watt = 150 + Object.keys(parts).length*45 + (parts['graphics-card'] ? 120 : 0);
-  const psu = Math.ceil(watt*1.4/50)*50;
+  const watt = loadWatt(parts.processor, parts['graphics-card']);
+  const psu = recommendedPsu(parts.processor, parts['graphics-card']);
   const why = [];
   why.push(`${parts.processor.name.replace(/ Processor$/,'')} (${ci.socket}) + ${parts.motherboard.name.replace(/ Motherboard$/,'')} — socket মিলিয়ে বাছাই, ${ci.ddr} RAM support করে।`);
   why.push(`${ramGB(parts.ram)}GB ${ci.ddr} RAM — ${purpose==='office'?'office/study-র জন্য যথেষ্ট':purpose==='gaming'?'gaming-এর জন্য smooth':'multitasking/editing-এর জন্য ভালো'}।`);

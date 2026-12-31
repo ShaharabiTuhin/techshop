@@ -580,3 +580,81 @@ input.liquid-toggle:checked:active::after{left:14px}
 @media(max-width:900px){.admin-shell{grid-template-columns:1fr;grid-template-areas:"head" "side" "content"}
   .admin-sidebar{position:static;display:flex;overflow-x:auto}.admin-nav-item{width:auto;white-space:nowrap}
   .admin-grid2{grid-template-columns:1fr}}
+
+/* === ONE navy base (sampled deep navy #0a1253, harmonised with logo blue;
+   logo itself unchanged). All shades derived from navy: pale navy tint
+   backgrounds, navy text/buttons/badges/links/headings. No bright royal
+   blue, no second blue. Contrast rule: light bg => dark navy text,
+   dark navy bg => white text (WCAG readable, no white on pale). === */
+:root{--blue:#0a1253;--blue-dark:#0a1253;--cyan:#232c7a;--ink:#0a1253;--muted:#3d4470;
+  --line:#d9dcef;--surface:#ffffff;--page:#f3f4fb}
+body{background:linear-gradient(180deg,#f7f8fd,#eceef9);color:var(--ink)}
+h1,h2,h3,h4,.tm-slide h1,.section-title{color:var(--ink)}
+a{color:var(--blue)}
+.btn.primary,.btn.dark,.tab.on,.tm-cats a.active,.tm-brandpill.on,.card .badge,.badge,
+.tm-cta{background:var(--blue)!important;background-image:none!important;color:#fff!important;border-color:var(--blue)!important}
+.btn.primary:hover,.btn.dark:hover,.tm-cta:hover{background:#1b2480!important;color:#fff!important}
+.btn:not(.primary):not(.dark),.btn.ghost,.tm-ghost{background:#fff!important;color:var(--blue)!important;border:1.5px solid #b9bfe3!important}
+.btn::before{background:var(--blue)}
+.btn.primary::before{background:#1b2480}
+.btn.ghost:hover,.btn:not(.primary):hover{color:#fff!important}
+.btn:disabled{background:#d9dcef!important;background-image:none!important;color:#3d4470!important;border-color:#d9dcef!important}
+.btn-done{background:var(--blue)!important;background-image:none!important;color:#fff!important}
+.btn-done::before{background:#1b2480}
+.tm-hero{background:linear-gradient(115deg,#ffffff 8%,#eef0fa 58%,#dde1f5 115%);color:var(--ink)}
+.tm-eyebrow,.tm-brandcard-off,.heart.on,.product-card-details{color:var(--blue)}
+.tm-brandcard{background:linear-gradient(120deg,#ffffff,#e6e9f8);color:var(--ink)}
+.tm-brandcard:nth-child(2){background:linear-gradient(120deg,#eef0fa,#dde1f5)}
+.tm-brandcard:nth-child(3){background:linear-gradient(120deg,#ffffff,#eef0fa)}
+.tm-brandcard-tag{background:rgba(10,18,83,.10);color:var(--blue)}
+input.liquid-toggle{background:#d9dcef;border-color:#b9bfe3}
+input.liquid-toggle:checked{background:var(--blue);border-color:var(--blue)}
+input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
+/* Compact footer, dark navy text on pale navy tint (was white-on-pale dev info) */
+.tm-footer{background:linear-gradient(180deg,#eef0fa,#dde1f5);color:var(--ink);
+  padding:18px clamp(18px,4vw,40px) 12px;gap:8px 32px;font-size:14px}
+.tm-footer b,.tm-footer>nav>b{color:var(--blue)}
+.tm-footer>nav>b{border-bottom:2px solid rgba(10,18,83,.30);padding-bottom:5px;margin-bottom:6px}
+.tm-footer ul{gap:2px}
+.tm-footer ul a{color:var(--ink);min-height:26px;padding:2px 0}
+.tm-footer ul a:hover{color:var(--blue)}
+.tm-foot-brand p{margin:5px 0;color:var(--muted)}
+.tm-footer .dev-info{grid-column:1/-1;border-top:1px solid rgba(10,18,83,.22);padding-top:8px;
+  color:var(--ink);font-size:13.5px;gap:4px 8px}
+.tm-footer .dev-info b{color:var(--blue)}
+.tm-footer .dev-links a{color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.tm-footer .dev-links a:hover{color:#1b2480}
+.tm-copy{border-top:0;color:var(--muted);padding-top:2px;margin:0;font-size:12.5px}
+/* Navy specificity fix: earlier .search/.card .btn.primary gradient rules
+   outranked plain .btn.primary — unify every primary button to navy. */
+.search .btn.primary,.card .btn.primary,.hero .btn.primary,.banner .btn.primary,
+.ai-build .btn.primary,.hnav .btn.primary,.tm-search .btn.primary{
+  background-color:var(--blue)!important;background-image:none!important;color:#fff!important;border-color:var(--blue)!important}
+.ai-build h2,.ai-build-head h2{color:var(--ink)}
+.ai-build{background:linear-gradient(180deg,#ffffff,#eef0fa);border:1px solid var(--line)}
+/* AI toggles: one row of compact switches, not giant stacked cards */
+.ai-build-toggles{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.ai-build-form .ai-build-check{width:auto;min-height:44px;padding:8px 14px;background:#fff;
+  border:1.5px solid #b9bfe3;border-radius:var(--r-md);display:inline-flex;flex-direction:row;align-items:center;gap:10px}
+/* Richer navy-tint surfaces (not plain white/washed): section bands,
+   card borders+shadows, navy accents — still light and readable. */
+body{background:linear-gradient(180deg,#eef0fa,#e2e6f6)}
+main section{scroll-margin-top:110px}
+.tm-hero{background:radial-gradient(560px 380px at 88% 18%,rgba(35,44,122,.20),transparent 62%),
+  linear-gradient(115deg,#ffffff 4%,#e2e6f6 55%,#cdd4f2 115%);border:1px solid #b9bfe3;
+  box-shadow:0 18px 42px rgba(10,18,83,.16)}
+.tm-catband,.tm-offers-band{background:linear-gradient(180deg,#e6e9f8,#d9def4);border:1px solid #c3c9ea}
+.card,.panel,.side,.checkout,.kpi,.ai-build,.authcard{background:#fff;border:1px solid #c9cfee;
+  box-shadow:0 8px 24px rgba(10,18,83,.10)}
+.card:hover{box-shadow:0 16px 36px rgba(10,18,83,.18);border-color:#9aa3d9}
+.ai-build{background:linear-gradient(180deg,#f4f6fd,#e2e6f6)}
+.ai-build-form label,.ai-build-head p{color:var(--ink)}
+.ai-build-form input[type=number],.ai-build-form select,.ai-build-form textarea{
+  border:1.5px solid #9aa3d9;color:var(--ink);background:#fff}
+.pill,.tm-brandcard-tag{background:rgba(10,18,83,.12);color:var(--blue)}
+.tm-cats a,.tm-brandpill{border-color:#b9bfe3;background:#f4f6fd}
+.tm-search{background:#eef0fa;border-color:#b9bfe3}
+.shop-filters,.admin-sidebar{background:#f4f6fd;border:1px solid #c9cfee;border-radius:var(--r-lg);padding:16px}
+.section-title,.tm-section-head h2{border-bottom:3px solid var(--blue)}
+.price,.card .price{color:var(--blue)}
+.stars,.card .stars{color:var(--blue)}
