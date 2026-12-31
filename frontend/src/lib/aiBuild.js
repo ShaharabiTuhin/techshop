@@ -5,7 +5,8 @@
 import { FALLBACK_CATALOG } from './fallbackCatalog.js';
 export { FALLBACK_CATALOG };
 
-const name = p => (p.name || '').toLowerCase();
+const name = p => String(p?.name || '').toLowerCase();
+const mergedPool=(products)=>{const live=(Array.isArray(products)?products:[]).filter(p=>p&&Number(p.price)>0).map(p=>({...p,price:Number(p.price)}));const seen=new Set(live.map(p=>p.slug));return [...live,...FALLBACK_CATALOG.filter(p=>!seen.has(p.slug))];};
 
 // CPU socket + integrated graphics detection from catalog names.
 export function cpuInfo(p) {
@@ -64,8 +65,7 @@ function scorePart(p, slot, purpose) {
 
 export function suggestBuild(products, { budget, purpose='gaming', includeMonitor=false }) {
   const usingFallback = !(Array.isArray(products) && products.length);
-  const pool = (usingFallback ? FALLBACK_CATALOG : products)
-    .filter(p => p && p.price > 0);
+  const pool = mergedPool(products);
   const by = cat => pool.filter(p => p.category === cat).sort((a,b)=>a.price-b.price);
   const cpus = by('processor').filter(p => cpuInfo(p));
   const boards = by('motherboard').filter(p => boardInfo(p));
@@ -150,12 +150,12 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
 
 // Original advisor also returned laptop alternatives within the same budget.
 export function laptopAlternatives(products, { minBudget=0, maxBudget=Infinity, purpose='general', details='' } = {}) {
-  const pool = (Array.isArray(products) && products.length ? products : FALLBACK_CATALOG)
-    .filter(p => p && p.category==='laptop' && p.price>=minBudget && p.price<=maxBudget && (p.stock??1)>0);
+  const pool = mergedPool(products)
+    .filter(p => p.category==='laptop' && p.price>=minBudget && p.price<=maxBudget && (Number(p.stock??1))>0);
   const d = (details||'').toLowerCase();
   const scored = pool.map(p => {
-    const n = name(p) + ' ' + (p.shortDescription||'').toLowerCase();
-    let s = Math.log10(Math.max(p.price,1))*10 + (p.rating||4.5)*2;
+    const n = name(p) + ' ' + String(p.shortDescription||'').toLowerCase();
+    let s = Math.log10(Math.max(Number(p.price)||1,1))*10 + (Number(p.rating)||4.5)*2;
     if (purpose==='gaming' && /rtx|gtx|gaming|victus|nitro|tuf|legion|loq/.test(n)) s+=14;
     if (purpose==='video' && /rtx|i7|ryzen 7|32gb|16gb/.test(n)) s+=10;
     if (purpose==='programming' && /16gb|32gb|i7|ryzen 7/.test(n)) s+=8;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, fmt, productsOf } from '../services/api';
+import { api, fmt, productsOf, normalizeProduct, specText } from '../services/api';
 import { useShop } from '../context/ShopContext';
 import { suggestBuild, laptopAlternatives, PURPOSES } from '../lib/aiBuild';
 
@@ -53,12 +53,15 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
         body: JSON.stringify({ minBudget: min, maxBudget: max, useCase: purpose, details }),
       });
       const parts = {};
-      for (const p of rec.pcBuild?.products || []) parts[p.category] = p;
-      if (Object.keys(parts).length) {
-        setResult({ parts, total: rec.pcBuild.total, budget: max, remaining: max - rec.pcBuild.total,
-          why: [rec.pcBuild.reason].filter(Boolean), fallback: false });
-        setLaptops(rec.laptops || []);
-        setMode(rec.mode || 'gemini');
+      const recProducts = Array.isArray(rec?.pcBuild?.products) ? rec.pcBuild.products : [];
+      for (const raw of recProducts) { const p = normalizeProduct(raw); if (p && p.category) parts[p.category] = p; }
+      const recTotal = Number(rec?.pcBuild?.total) || Object.values(parts).reduce((sum,p)=>sum+p.price,0);
+      if (Object.keys(parts).length && recTotal > 0) {
+        setResult({ parts, total: recTotal, budget: max, remaining: max - recTotal,
+          why: [typeof rec.pcBuild.reason==='string'?rec.pcBuild.reason:''].filter(Boolean), fallback: false });
+        const recLaptops = Array.isArray(rec?.laptops) ? rec.laptops : [];
+        setLaptops(recLaptops.map(l=>{ const p=normalizeProduct(l?.product||l); return p?{product:p,reason:typeof l?.reason==='string'?l.reason:''}:null; }).filter(Boolean));
+        setMode(typeof rec.mode==='string' ? rec.mode : 'gemini');
       } else localSuggest(min, max);
     } catch {
       localSuggest(min, max);
@@ -66,7 +69,7 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
   };
   useEffect(() => { if (products !== null && !result) localSuggest(50000, 80000); }, [products]);
 
-  const parts = result ? Object.entries(result.parts) : [];
+  const parts = result?.parts && typeof result.parts==='object' ? Object.entries(result.parts).filter(([,p])=>p&&typeof p==='object') : [];
   const addAll = () => { parts.forEach(([, p]) => addCart(p)); notify('AI build-এর সব part cart-এ যোগ হয়েছে'); };
   const useInBuilder = () => {
     const picks = Object.fromEntries(parts.map(([slot, p]) => [slot, p.slug]));
@@ -121,7 +124,7 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
                 <span className="ai-build-slot">{SLOT_LABEL[slot] || slot}</span>
                 <span className="ai-build-name">
                   <Link to={`/product/${p.slug}`}>{p.name}</Link>
-                  {(p.specs || p.shortDescription) ? <small>{p.specs || p.shortDescription}</small> : null}
+                  {(specText(p.specs) || p.shortDescription) ? <small>{specText(p.specs) || p.shortDescription}</small> : null}
                 </span>
                 <b>{fmt(p.price)}</b>
               </div>
@@ -143,13 +146,13 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
           </div>
         </div>
       )}
-      {laptops.length > 0 && (
+      {Array.isArray(laptops) && laptops.length > 0 && (
         <div className="ai-laptops">
           <h3>💻 Laptop alternatives</h3>
           <div className="ai-laptop-grid">
             {laptops.map(({ product: p, reason }) => (
               <article className="ai-laptop-card" key={p.slug}>
-                {p.image ? <img src={p.image} alt="" loading="lazy" decoding="async" /> : null}
+                {p.image ? <img src={p.image} alt="" loading="lazy" decoding="async" onError={e=>{e.currentTarget.style.display="none"}} /> : null}
                 <div>
                   <Link to={`/product/${p.slug}`}><b>{p.name}</b></Link>
                   <strong>{fmt(p.price)}</strong>

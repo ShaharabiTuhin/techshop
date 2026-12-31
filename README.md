@@ -154,6 +154,23 @@ frontend/src/{components,pages,context,services}
 
 ## Changelog
 
+- **2026-12-31 — Live AI crash + invisible buttons + broken logo fix:**
+  root causes found from the live API/CSS — live products carry `specs` as
+  an object (rendering it crashed the AI section into the ErrorBoundary),
+  `responsive.css` (imported after `styles.css`, missing locally) used
+  undefined CSS variables (`--blue`/`--cyan`/…) making primary buttons
+  transparent with white text, and `/logo.svg` returned the SPA fallback
+  HTML. Fixes: product normalization (`specs` object → text, numeric
+  price/stock/rating, string fields) for every API shape, AI pool merges
+  live + fallback catalog so a sparse live catalog (22 products) still
+  suggests a full build, CSS variables defined + solid primary/dark/ghost
+  button backgrounds with winning specificity, inline SVG `Logo`
+  component in header/footer (no file dependency), category tiles with
+  icon + product count, product cards with reserved image area +
+  placeholder + pinned buttons, AI form alignment grid, balanced footer
+  columns, wide error box, mobile nav scroll row. Verified headless
+  against the live-shaped API (proxied `/api`) with 9s wait on Home and
+  PC Builder, desktop + mobile screenshots, no ErrorBoundary.
 - **2026-12-31 — Full UI/UX overlap fix + original AI advisor restored +
   20-per-category catalog:** audited every page at 1440px and 390px
   (home, shop, product, cart/checkout, PC Builder, admin, logins, orders,

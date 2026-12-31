@@ -91,3 +91,55 @@ button,.btn,input,select,textarea,.auth-tabs,.auth-tabs button,.google-btn,.mobi
 }
 
 body{font-family:"Saira",sans-serif;font-optical-sizing:auto;font-variation-settings:"wdth" 100}
+
+/* === 2026-12-31 live-fix: undefined vars made primary buttons invisible ===
+   responsive.css used var(--blue)/var(--cyan)/etc. that were never defined,
+   so .btn.primary gradient was invalid -> transparent, white text on pale.
+   Define vars + solid button backgrounds with winning specificity. */
+:root{--blue:#0369a1;--cyan:#0ea5e9;--blue-dark:#075985;--muted:#3d6a86;--line:#bae6fd;--ink:#07304d}
+.btn.primary,.hnav .btn.primary,.search .btn.primary,.hero .btn.primary,.banner .btn.primary,.card .btn.primary,.ai-build .btn.primary{
+  background-color:#0369a1!important;background-image:linear-gradient(135deg,#0284c7,#0369a1)!important;
+  color:#ffffff!important;border:1.5px solid #0369a1!important;opacity:1}
+.btn.primary:hover{background-color:#075985!important;color:#ffffff!important}
+.btn.dark{background-color:#075985!important;background-image:none!important;color:#ffffff!important;border-color:#075985!important}
+.btn:not(.primary):not(.dark){background-color:#ffffff;color:#075985;border:1.5px solid #7cc4e8}
+.btn.ghost{background-color:#ffffff!important;color:#0369a1!important}
+.btn:disabled{opacity:1!important;background-color:#8fc3dd!important;background-image:none!important;color:#ffffff!important}
+.tab.on{background-color:#0369a1!important;background-image:linear-gradient(135deg,#0284c7,#0369a1)!important;color:#ffffff!important}
+/* Inline logo: fixed height, auto width, never clipped */
+.brand-logo{display:block;height:38px;width:auto;max-width:190px}
+.logo{display:inline-flex;align-items:center;line-height:0;flex:none}
+.footer-logo{display:inline-flex;background:#ffffff;border-radius:12px;padding:6px 10px;line-height:0}
+.footer-logo .brand-logo{height:32px}
+@media(max-width:640px){.brand-logo{height:30px}}
+/* Category tiles: icon + label + count, filled */
+.tile{align-items:center;min-height:84px}
+.tile-icon{font-size:30px;line-height:1;flex:none;width:52px;height:52px;display:inline-flex;align-items:center;justify-content:center;background:#e0f2fe;border-radius:14px}
+.tile-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile-text b{color:#075985;font-size:16px}
+.tile-text small{color:#3d6a86;font-weight:500;font-size:13px}
+/* Product card: reserved image area, placeholder, equal height, pinned buttons */
+.card{height:100%}
+.card-img{display:block;aspect-ratio:640/420;border-radius:14px;overflow:hidden;background:#e0f2fe}
+.card-img img{width:100%;height:100%;object-fit:cover;display:block}
+.card-img-placeholder{display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-size:44px;background:linear-gradient(135deg,#e0f2fe,#bae6fd)}
+.card .row{margin-top:auto}
+/* AI form alignment grid */
+.ai-build-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:end;gap:14px}
+.ai-build-form label{width:100%}
+.ai-build-form input[type=number],.ai-build-form select{width:100%;min-width:0}
+.ai-build-check{flex-direction:row!important;align-items:center;justify-content:flex-start;gap:10px;min-height:48px}
+.ai-build-check input{flex:none;margin:0}
+.ai-build-details{grid-column:1/-1}
+.ai-build-form>.btn{grid-column:1/-1;justify-self:start;min-width:min(340px,100%)}
+@media(max-width:640px){.ai-build-form{grid-template-columns:1fr}.ai-build-form>.btn{width:100%}}
+/* Error box wide, text/button not colliding */
+section.alert{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;width:min(920px,100%);padding:16px 18px}
+section.alert .btn{flex:none}
+/* Footer balanced columns */
+.footer{grid-template-columns:1.6fr 1fr 1fr;align-items:start}
+.footer>div{min-width:0}
+@media(max-width:900px){.footer{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.footer{grid-template-columns:1fr}}
+/* Mobile nav stays reachable (scroll row) instead of hidden */
+@media(max-width:900px){.hnav{display:flex!important;flex-direction:row!important;overflow-x:auto;align-items:center;grid-column:1/-1;scrollbar-width:none}.hnav::-webkit-scrollbar{display:none}.hnav a,.hnav .btn{flex:none}}
