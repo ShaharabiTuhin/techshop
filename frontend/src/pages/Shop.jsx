@@ -61,7 +61,7 @@ export default function Shop(){
     </aside>
     <section className="grow">
       <div className="shop-heading-row"><h1>{heading} <small>(<span key={shown.length} className="count-pop">{shown.length}</span> products)</small></h1>
-      {isAdmin&&<Link className="btn primary" to={`/admin?add=1${cat?'&category='+encodeURIComponent(cat):''}`}>➕ Add product</Link>}</div>
+      {isAdmin&&(user?.demo?<span className="row"><button className="btn primary" disabled title="Demo Admin is read-only">➕ Add product</button><small className="muted">👀 Demo read-only</small></span>:<Link className="btn primary" to={`/admin?add=1${cat?'&category='+encodeURIComponent(cat):''}`}>➕ Add product</Link>)}</div>
       {loading?<ProductSkeletons n={8}/>
         :shown.length?<div className="grid">{shown.map((p,i)=><ProductCard key={p.slug} p={p} index={i}/>)}</div>
         :<EmptyState title="No product matched" text="Try a different search word, category, brand or a wider price range.">

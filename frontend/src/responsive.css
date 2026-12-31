@@ -998,3 +998,6 @@ input[type=range]{accent-color:#0a1253}
 @media (prefers-reduced-motion:reduce){
   .tm-marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
   .tm-marquee .tm-marquee-track{animation:none!important}}
+
+/* KPI numbers stay inside their card */
+.kpi{min-width:0}.kpi b{font-size:clamp(16px,1.35vw,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

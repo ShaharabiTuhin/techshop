@@ -1,3 +1,7 @@
+## Changelog — 2026-12-31 demo admin crash fix + read-only demo
+- Fixed /admin crash for Demo Admin (a trailing comment on the demoAdmin line swallowed the rest of that line's state hooks, so the dashboard hit the ErrorBoundary).
+- Demo Admin is now read-only: it can visit every page/tab, but cannot add, remove or edit items or offers (also stock, discount, image upload and order status). Edit/Remove/Add/Set buttons and the Add Product + Offers forms are disabled with a read-only note on the dashboard, shop, product cards and product details; handler-level guards back the disabled UI. Real Admin Login keeps full control.
+- KPI count-up clamped so it never shows negative/-0 values; KPI numbers stay inside their cards.
 ## Changelog — 2026-12-31 product specs table fix
 - Product details specs no longer iterate a string character-by-character (0:8, 1:M...); object/string/array specs parse into proper Brand/Feature/Warranty rows.
 ## Changelog — 2026-12-31 flatten buttons/cards
