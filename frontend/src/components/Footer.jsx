@@ -4,7 +4,7 @@ import Logo from './Logo';
 export default function Footer(){
   return <footer className="footer tm-footer">
     <div className="tm-foot-brand">
-      <span className="footer-logo"><Logo variant="dark"/></span>
+      <span className="footer-logo"><Logo variant="white"/></span>
       <p>Genuine tech, official warranty, delivery in 64 districts.</p>
       <p className="tm-foot-contact">Hotline <b>16793</b> (9AM–8PM)<br/>Agrabad, Chattogram • Dhaka</p>
     </div>

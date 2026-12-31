@@ -1,8 +1,10 @@
 import {useEffect,useState} from 'react';
 import {api} from '../services/api';
 import {PLACEMENTS,DEFAULT_OFFERS,fetchOffers,persistOffers} from '../lib/offers';
+import ProductCombobox from './ProductCombobox';
+import {fmt} from '../services/api';
 
-const blank={id:'',placement:'hero',eyebrow:'',title:'',sub:'',cta:'Shop now',to:'/shop',cat:'',image:'',productSlug:''};
+const blank={id:'',placement:'hero',eyebrow:'',title:'',sub:'',cta:'Shop now',to:'/shop',cat:'',brand:'',price:'',discountPct:'',image:'',productSlug:''};
 export default function OffersAdmin({products}){
   const [offers,setOffers]=useState([]);
   const [form,setForm]=useState(blank);
@@ -17,9 +19,15 @@ export default function OffersAdmin({products}){
   };
   const pickProduct=slug=>{
     const p=products.find(x=>x.slug===slug);
-    setForm(f=>({...f,productSlug:slug,
-      title:f.title||(p?p.name:''),image:p?.image||f.image,cat:p?.category||f.cat,
-      to:p?`/product/${p.slug}`:f.to}));
+    if(!p){ setForm(f=>({...f,productSlug:''})); return; }
+    // Auto-fill everything from the product record (DB product wins over
+    // fallback catalog in mergeCatalog; source labelled in the picker).
+    const off=p.discountManual&&p.oldPrice>p.price?Math.round((1-p.price/p.oldPrice)*100):'';
+    setForm(f=>({...f,productSlug:slug,title:p.name,
+      sub:p.shortDescription||f.sub,eyebrow:[p.brand,p.category].filter(Boolean).join(' • '),
+      image:p.image||'',cat:p.category||'',brand:p.brand||'',price:p.price||'',
+      discountPct:off,cta:'Shop now',to:`/product/${p.slug}`}));
+    setNote(`Auto-filled from ${p._source==='db'?'database':'catalog (fallback)'} product: ${p.name} — ${fmt(p.price)}. Discount stays blank unless you set it manually.`);
   };
   const submit=e=>{ e.preventDefault();
     const item={...form,id:form.id||('o'+Date.now())};
@@ -49,16 +57,16 @@ export default function OffersAdmin({products}){
         <select value={form.placement} onChange={e=>setForm({...form,placement:e.target.value})}>
           {PLACEMENTS.map(([v,l])=><option key={v} value={v}>{l}</option>)}
         </select></label>
-      <label>Pick product (optional)
-        <select value={form.productSlug} onChange={e=>pickProduct(e.target.value)}>
-          <option value="">— No product / custom —</option>
-          {products.map(p=><option key={p.slug} value={p.slug}>{p.name}</option>)}
-        </select></label>
+      <ProductCombobox products={products} value={form.productSlug} onPick={pickProduct}/>
       {field('Eyebrow / small label','eyebrow',{placeholder:'e.g. Eid offer'})}
       {field('Title / offer text','title',{required:true,placeholder:'e.g. UP TO 30% OFF'})}
       {field('Subtitle','sub')}
       {field('Button text','cta')}
       {field('Link (to)','to',{placeholder:'/shop?category=laptop'})}
+      {field('Brand','brand',{placeholder:'Auto-filled from product'})}
+      {field('Category','cat',{placeholder:'Auto-filled from product'})}
+      {field('Price (BDT)','price',{type:'number',min:0,placeholder:'Auto-filled from product'})}
+      {field('Discount % (manual only)','discountPct',{type:'number',min:0,max:90,placeholder:'Blank = no discount badge'})}
       {field('Image URL','image',{placeholder:'https://… (blank = product image)'})}
       <div className="row">
         <button className="btn primary" type="submit">{form.id?'Save changes':'Add offer'}</button>

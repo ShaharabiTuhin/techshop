@@ -4,7 +4,7 @@ const clean=o=>({id:String(o.id||Date.now()).slice(0,64),
   placement:PLACEMENTS.includes(o.placement)?o.placement:'hero',
   eyebrow:String(o.eyebrow||'').slice(0,120),title:String(o.title||'').slice(0,160),
   sub:String(o.sub||'').slice(0,400),cta:String(o.cta||'Shop now').slice(0,60),
-  to:String(o.to||'/shop').slice(0,300),cat:String(o.cat||'').slice(0,60),
+  to:String(o.to||'/shop').slice(0,300),cat:String(o.cat||'').slice(0,60),brand:String(o.brand||'').slice(0,80),price:Math.max(0,Number(o.price)||0),discountPct:Math.min(90,Math.max(0,Number(o.discountPct)||0)),
   image:String(o.image||'').slice(0,200000),productSlug:String(o.productSlug||'').slice(0,160)});
 export async function listOffers(req,res){
   try{ const offers=await Offer.find().lean(); res.json({offers}); }

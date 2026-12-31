@@ -78,7 +78,7 @@ export const typeImage=(name='',category='')=>{ const n=String(name).toLowerCase
   if(/speaker/.test(n)) return U('1608043152269-423dbba4e7e1');
   if(/power bank/.test(n)) return pickPool(POOLS.powerbank,n);
   if(/pbx/.test(n)) return ''; // PBX appliance: no verified product image -> T placeholder (not server rack)
-  if(/corded phone/.test(n)) return ''; // no verified corded-phone image -> T placeholder
+  if(/corded phone/.test(n)) return 'https://www.startech.com.bd/image/cache/catalog/ip-phone/panasonic/kx-ts500/ts500-500x500.jpg';
   if(/ip phone|sip-t|gxp/.test(n)) return 'https://digitoolbox.com/wp-content/uploads/2025/05/voip-ip-phone.jpg';
   if(/switch/.test(n)) return pick2('http://csquaredtech.com/wp-content/uploads/2022/06/network-switches.png',U('1520869562399-e772f042f422'),n);
   if(/ups/.test(n)){ if(/apc/.test(n)) return 'https://shop.jdb-info.com/12636-large_default/12636.jpg'; // APC image ONLY on APC
@@ -133,14 +133,18 @@ export const fixImage=(image,category,name='',slug='')=>{ if(MODEL_IMG[slug]) re
   if(WRONG_IMG.some(id=>image.includes(id))&&CAT_IMG[category]) return `https://images.unsplash.com/${CAT_IMG[category]}?auto=format&fit=crop&w=900&q=80`; return image; };
 export const normalizeProduct=(p)=>{ if(!p||typeof p!=='object') return null;
   const price=Number(p.price)||0;
+  // Discount is MANUAL only: badge/old price show only when admin set it.
+  const discountManual=p.discountManual===true;
   return {...p,slug:String(p.slug||p._id||p.id||p.name||'product'),name:String(p.name||'Product'),
-    category:String(p.category||''),price,oldPrice:Number(p.oldPrice)||0,stock:Number(p.stock??1),
+    category:String(p.category||''),price,discountManual,oldPrice:discountManual?(Number(p.oldPrice)||0):0,rawOldPrice:Number(p.oldPrice)||0,stock:Number(p.stock??1),
     rating:Number(p.rating)||0,reviews:Number(p.reviews)||0,sold:Number(p.sold)||0,
     image:fixImage(p.image,String(p.category||''),String(p.name||''),String(p.slug||'')),shortDescription:typeof p.shortDescription==='string'?p.shortDescription:'',
     specs:specText(p.specs),warranty:typeof p.warranty==='string'?p.warranty:''}; };
 // Full 240 catalog now: live DB products win by slug, fallback fills every segment to 20+.
 export const mergeCatalog=(live)=>{ const seen=new Set(); const out=[];
-  for(const p of [...(live||[]),...FALLBACK_CATALOG]){ const n=normalizeProduct(p); if(n&&!seen.has(n.slug)){seen.add(n.slug); out.push(n);} } return out; };
+  for(const p of (live||[])){ const n=normalizeProduct(p); if(n&&!seen.has(n.slug)){seen.add(n.slug); out.push({...n,_source:'db'});} }
+  for(const p of FALLBACK_CATALOG){ const n=normalizeProduct(p); if(n&&!seen.has(n.slug)){seen.add(n.slug); out.push({...n,_source:'catalog',_fallback:true});} }
+  return out; };
 export const productsOf=(d)=>{const list=Array.isArray(d?.products)?d.products:Array.isArray(d)?d:Array.isArray(d?.items)?d.items:[];
   return mergeCatalog(list);};
 export const fallbackProduct=(slug)=>{ const p=FALLBACK_CATALOG.find(x=>x.slug===slug); return p?normalizeProduct(p):null; };

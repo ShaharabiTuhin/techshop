@@ -21,7 +21,7 @@ const CATS=[
   ['Laptop','laptop'],['Monitor','monitor'],['CCTV','cctv'],['Router','router'],
   ['Printer','printer'],['Gadget','gadget'],['Office IT','office'],['Graphics Card','graphics-card'],
 ];
-const offPct=p=>p.oldPrice?Math.round((1-p.price/p.oldPrice)*100):0;
+const offPct=p=>p?.discountManual&&p.oldPrice>p.price?Math.round((1-p.price/p.oldPrice)*100):0;
 
 function SectionHead({grey,blue,to}){
   return <div className="tm-sec-head">
@@ -86,8 +86,10 @@ export default function Home(){
   },[]);
 
   const deals=useMemo(()=>{
-    const pool=(featured.length?featured:all).filter(p=>offPct(p)>0);
-    return [...pool].sort((a,b)=>offPct(b)-offPct(a)||b.sold-a.sold).slice(0,8);
+    const base=featured.length?featured:all;
+    const pool=base.filter(p=>offPct(p)>0); // manual discounts only
+    const list=pool.length?pool:base; // no fake deals: show featured/popular
+    return [...list].sort((a,b)=>offPct(b)-offPct(a)||b.sold-a.sold).slice(0,8);
   },[featured,all]);
   const byPlacement=pl=>offers.filter(o=>o.placement===pl);
   const offerProducts=pl=>byPlacement(pl).map(o=>all.find(p=>p.slug===o.productSlug)).filter(Boolean);
@@ -166,7 +168,7 @@ export default function Home(){
       <div className="tm-offers">
         {dailyOffers.length?dailyOffers.slice(0,6).map(o=>{
           const prod=all.find(p=>p.slug===o.productSlug);
-          const img=o.image||prod?.image||catImg(o.cat); const off=prod?offPct(prod):catOff(o.cat);
+          const img=o.image||prod?.image||catImg(o.cat); const off=Number(o.discountPct)||0; // manual offer discount only
           return <Link key={o.id} className="tm-offer" to={o.to||(prod?`/product/${prod.slug}`:'/shop')}>
             <span className="tm-offer-media">{img?<img src={imgUrl(img,420)} alt="" width="420" height="300" loading="lazy" decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>:<img src={iconData} alt="" width="110" height="110" loading="lazy"/>}</span>
             <b>{o.title||prod?.name||o.eyebrow}</b>{off>0&&<span>Up to {off}% off</span>}

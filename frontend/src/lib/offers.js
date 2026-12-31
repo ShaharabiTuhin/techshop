@@ -13,7 +13,7 @@ export const DEFAULT_OFFERS=[
 const KEY='ts_offers_v1';
 const clean=o=>({id:String(o.id||Date.now()),placement:PLACEMENTS.some(([v])=>v===o.placement)?o.placement:'hero',
   eyebrow:String(o.eyebrow||''),title:String(o.title||''),sub:String(o.sub||''),cta:String(o.cta||'Shop now'),
-  to:String(o.to||'/shop'),cat:String(o.cat||''),image:String(o.image||''),productSlug:String(o.productSlug||'')});
+  to:String(o.to||'/shop'),cat:String(o.cat||''),brand:String(o.brand||''),price:Number(o.price)||0,discountPct:Math.min(90,Math.max(0,Number(o.discountPct)||0)),image:String(o.image||''),productSlug:String(o.productSlug||'')});
 export const loadLocalOffers=()=>{ try{ const v=JSON.parse(localStorage.getItem(KEY)||'null');
   return Array.isArray(v)&&v.length?v.map(clean):DEFAULT_OFFERS; }catch{ return DEFAULT_OFFERS; } };
 export const saveLocalOffers=offers=>{ try{ localStorage.setItem(KEY,JSON.stringify(offers.map(clean))); }catch{} };

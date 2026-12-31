@@ -83,7 +83,7 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
   const cpus = by('processor').filter(p => cpuInfo(p));
   const boards = by('motherboard').filter(p => boardInfo(p));
   const rams = by('ram'), storages = by('storage').filter(p=>isNVMe(p)||storageGB(p)>=480);
-  const gpus = by('graphics-card').filter(p=>!/gt 710|gt 730/.test(name(p)));
+  const gpus = by('graphics-card').filter(p=>/rtx|gtx|radeon|\brx\s?\d|arc\s?a\d|geforce/.test(name(p))&&!/controller|gamepad|gt 710|gt 730/.test(name(p))); // real graphics card, never a controller
   const monitors = by('monitor');
   const psus = by('psu'), cases = by('case');
   const psuWatt = p => { const m = name(p).match(/(\d+)\s*w/); return m ? +m[1] : 0; };

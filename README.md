@@ -430,3 +430,9 @@ frontend/src/{components,pages,context,services}
 - Separate customer/admin logins, admin dashboard tabs (overview, products,
   orders, reviews, feedback, add product), reviews + feedback pages.
 - White + ocean-blue glassmorphism UI, Poppins font.
+## Changelog — 2026-12-31 (admin search, manual discount, navy)
+- Admin Offers: searchable product combobox over ALL products (name/brand/category, image+price rows, keyboard); selecting auto-fills title, subtitle, eyebrow brand/category, price, image, link, category/brand from the database product record (fallback catalog labelled in picker/note).
+- Admin Products: search all products; manual discount % edit per product (PATCH /products/:id). Discount badge/old price show ONLY when admin set it manually (`discountManual`) — no auto/fake discount badges anywhere (cards, deals, brands, daily offers use manual offer discount only).
+- Strong navy base: dark navy hero/footer with white text (white logo in footer), navy section tints, compact readable footer credit.
+- AI toggles one compact row; GPU slot real graphics card only (never controller); backend-advisor PSU replaced if below recommended.
+- Office exact-model images (incl. Panasonic KX-TS500 corded phone), no duplicates/wrong brand; cart thumbnail object-fit contain (full laptop visible).

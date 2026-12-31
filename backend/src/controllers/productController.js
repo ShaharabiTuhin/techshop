@@ -44,11 +44,31 @@ export async function createProduct(req,res){
      !isIntIn(stock,0,100000)||(oldPrice!==null&&!isNumIn(oldPrice,1,10000000)))
     return res.status(400).json({message:'Valid name, category, price and stock are required'});
   const slugBase=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'product';
-  const data={slug:`${slugBase}-${Date.now().toString(36)}`,name,category,brand,price,oldPrice,stock,
+  const data={slug:`${slugBase}-${Date.now().toString(36)}`,name,category,brand,price,oldPrice,discountManual:oldPrice!==null&&oldPrice>price,stock,
     image:typeof b.image==='string'?b.image:'',shortDescription:cleanStr(b.shortDescription,1000),
     featured:false,rating:4.5,reviews:0,sold:0,warranty:cleanStr(b.warranty,120),emiAvailable:Boolean(b.emiAvailable)};
   if(dbConnected){ const p=await Product.create(data); return res.status(201).json(p); }
   const p={_id:'p'+Date.now(),id:'p'+Date.now(),...data}; mem.products.unshift(p); res.status(201).json(p);
+}
+export async function updateProduct(req,res){
+  const id=req.params.id, b=req.body||{};
+  if(!isStr(id,1,64)) return res.status(400).json({message:'Invalid product id'});
+  const patch={};
+  if(b.discountPct!==undefined){ const pct=Number(b.discountPct);
+    if(!Number.isFinite(pct)||pct<0||pct>90) return res.status(400).json({message:'Discount must be 0-90%'});
+    patch._discountPct=pct; }
+  if(b.oldPrice!==undefined) patch.oldPrice=(b.oldPrice===null||b.oldPrice==='')?null:Number(b.oldPrice);
+  if(b.price!==undefined){ if(!isNumIn(b.price,1,10000000)) return res.status(400).json({message:'Invalid price'}); patch.price=b.price; }
+  const apply=p=>{ if(!p) return null; const price=patch.price??p.price;
+    if(patch._discountPct!==undefined){ p.oldPrice=patch._discountPct>0?Math.round(price/(1-patch._discountPct/100)):null; }
+    else if('oldPrice' in patch) p.oldPrice=patch.oldPrice;
+    if(patch.price!==undefined) p.price=price;
+    p.discountManual=!!(p.oldPrice&&p.oldPrice>p.price); return p; };
+  if(dbConnected){ if(!/^[a-f0-9]{24}$/i.test(id)) return res.status(404).json({message:'Product not found'});
+    const p=await Product.findById(id); if(!p) return res.status(404).json({message:'Product not found'});
+    apply(p); await p.save(); return res.json(p); }
+  const p=mem.products.find(x=>String(x._id)===id||String(x.id)===id);
+  if(!p) return res.status(404).json({message:'Product not found'}); res.json(apply(p));
 }
 export async function deleteProduct(req,res){
   const id=req.params.id;

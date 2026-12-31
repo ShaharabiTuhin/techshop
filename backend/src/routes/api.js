@@ -1,5 +1,5 @@
 import {Router} from 'express';
-import {listProducts,getProduct,createProduct,deleteProduct} from '../controllers/productController.js';
+import {listProducts,getProduct,createProduct,updateProduct,deleteProduct} from '../controllers/productController.js';
 import {register,login,demoLogin,me,adminLogin,firebaseLogin} from '../controllers/authController.js';
 import {createOrder,myOrders,allOrders,stats,updateOrderStatus} from '../controllers/orderController.js';
 import {productReviews,allReviews,addReview,addFeedback,allFeedback} from '../controllers/reviewController.js';
@@ -14,7 +14,7 @@ const feedbackLimit=rateLimit({windowMs:15*60*1000,max:10}); // unauthenticated 
 r.get('/health',(req,res)=>res.json({ok:true,service:'TechShop BD API',time:new Date().toISOString()}));
 r.post('/recommendations/pc',rateLimit({windowMs:60*1000,max:8}),recommendPc); // original Gemini AI advisor (catalog-preview fallback without GEMINI_API_KEY)
 r.get('/products',listProducts); r.get('/products/:slug',getProduct);
-r.post('/products',requireAuth,requireAdmin,createProduct); r.delete('/products/:id',requireAuth,requireAdmin,deleteProduct);
+r.post('/products',requireAuth,requireAdmin,createProduct); r.patch('/products/:id',requireAuth,requireAdmin,updateProduct); r.delete('/products/:id',requireAuth,requireAdmin,deleteProduct);
 r.post('/auth/register',authLimit,register); r.post('/auth/login',authLimit,login);
 r.post('/auth/demo-login',authLimit,demoLogin); r.post('/auth/admin-login',authLimit,adminLogin);
 r.post('/auth/firebase-login',authLimit,firebaseLogin); r.get('/auth/me',requireAuth,me);

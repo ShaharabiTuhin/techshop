@@ -67,11 +67,19 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
         // the local compatibility picker so the build is always complete.
         const local = suggestBuild(products, { budget: max, purpose, includeMonitor: monitor, peripherals });
         let total = recTotal; const why = [typeof rec.pcBuild.reason==='string'?rec.pcBuild.reason:''].filter(Boolean);
+        // Backend advisor guards: GPU slot must be a real graphics card
+        // (never a controller); PSU selected must be >= recommended.
+        const gpuName=(parts['graphics-card']?.name||'').toLowerCase();
+        if (parts['graphics-card'] && !/rtx|gtx|radeon|\brx\s?\d|arc\s?a\d|geforce/.test(gpuName)) {
+          total-=parts['graphics-card'].price; delete parts['graphics-card']; }
+        const psuWatt=p=>{const m=(p?.name||'').match(/(\d+)\s*w/i);return m?+m[1]:0;};
+        if (parts.psu && local?.psu && psuWatt(parts.psu)<local.psu) {
+          total-=parts.psu.price; delete parts.psu; }
         for (const slot of ['graphics-card','psu','case','keyboard','mouse','speaker']) {
           if (!parts[slot] && local?.parts?.[slot]) { parts[slot]=local.parts[slot]; total+=parts[slot].price;
             why.push(`${SLOT_LABEL[slot]}: ${parts[slot].name} — complete build-এর জন্য যোগ করা হয়েছে।`); }
         }
-        setResult({ parts, total, budget: max, remaining: max - total, why, fallback: false });
+        setResult({ parts, total, budget: max, remaining: max - total, why, fallback: false, watt: local?.watt, psu: local?.psu });
         const recLaptops = Array.isArray(rec?.laptops) ? rec.laptops : [];
         setLaptops(recLaptops.map(l=>{ const p=normalizeProduct(l?.product||l); return p?{product:p,reason:typeof l?.reason==='string'?l.reason:''}:null; }).filter(Boolean));
         setMode(typeof rec.mode==='string' ? rec.mode : 'gemini');
