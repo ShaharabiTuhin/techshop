@@ -32,7 +32,10 @@ CCTV, routers, printers, gadgets and office/factory IT.
   product details with EMI, specs and customer reviews.
 - Cart, wishlist, compare (max 3); checkout (Cash on Delivery / bKash /
   Card-EMI); order history ("My Orders" shows only your own orders).
-- **PC Builder** with live total + wattage/PSU estimate.
+- **PC Builder** with live total + wattage/PSU estimate, and a prominent
+  **AI PC Build Suggestion** (Home + PC Builder top + header nav): budget +
+  purpose in, compatibility-matched complete build out, Add All to Cart /
+  Use in PC Builder, works offline on a saved catalog snapshot.
 - **Separate logins:** Customer Login (`/login` — register, Google, and a
   1-click **Demo Customer** login) and **Admin Login** (`/admin/login`,
   credentials only from `ADMIN_EMAIL` / `ADMIN_PASSWORD` env — there is no
@@ -124,6 +127,25 @@ frontend/src/{components,pages,context,services}
 ```
 
 ## Changelog
+
+### 2026-12-31 — AI PC Build Suggestion (prominent)
+- New **AI PC Build Suggestion** section right under the Home hero and at
+  the top of the PC Builder page, plus a 🤖 **AI PC Build** link in the
+  header nav — it was hard to find before.
+- Inputs: budget (BDT), purpose (Gaming / Office-Study / Video Editing /
+  Programming) and an optional "monitor সহ" toggle. It picks a complete,
+  compatibility-matched build (CPU socket ↔ motherboard ↔ DDR4/DDR5 RAM,
+  storage, GPU, monitor) from the live catalog, weighted per purpose
+  (gaming → GPU, editing → CPU/RAM/NVENC GPU, programming → CPU/RAM/SSD,
+  office → iGPU, no wasted GPU), shows total vs budget, a Bangla
+  "কেন এই build?" explanation, estimated wattage + recommended PSU
+  (case/PSU are not in the catalog yet — noted in the UI).
+- **Add All to Cart** adds every part; **Use in PC Builder** fills the
+  builder slots with the suggestion. A default suggestion is shown
+  immediately so the section is never empty.
+- Backend offline: falls back to a saved catalog snapshot (real seeded
+  names/prices) with a clear "দাম যাচাই করে নিন" note, so the feature
+  always works. Buttons keep the solid high-contrast styles.
 
 ### 2026-12-31 — Button visibility fix, original logo, developer info
 - Buttons: primary/dark buttons now have a solid brand-blue background under
