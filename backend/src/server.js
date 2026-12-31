@@ -23,9 +23,10 @@ app.use((err,req,res,next)=>{
 });
 const port=process.env.PORT||5000;
 const connected=await connectDB(process.env.MONGODB_URI); initFirebase();
-if(connected){ // Catalog sync: upsert seed products by slug so new/updated
-  // products reach the live DB on every deploy. Admin-added products (not in
-  // the seed list) are never touched or deleted.
-  const ops=seedProducts.map(p=>({updateOne:{filter:{slug:p.slug},update:{$set:p},upsert:true}}));
+if(connected){ // Catalog sync: insert seed products by slug only when missing
+  // ($setOnInsert), so admin price/name/stock edits to existing products are
+  // NEVER overwritten on restart/deploy, and admin-added products are never
+  // touched or deleted. New seed products still appear automatically.
+  const ops=seedProducts.map(p=>({updateOne:{filter:{slug:p.slug},update:{$setOnInsert:p},upsert:true}}));
   const r=await Product.bulkWrite(ops); console.log('[seed] Catalog synced:',seedProducts.length,'products,',r.upsertedCount,'new'); }
 app.listen(port,()=>console.log(`TechShop BD API running on http://localhost:${port}`));

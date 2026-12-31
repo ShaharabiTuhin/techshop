@@ -4,9 +4,28 @@ Full-stack shop (Star Tech / Ryans style): laptops, PC components, PC Builder,
 CCTV, routers, printers, gadgets and office/factory IT.
 
 - **Live site:** https://techshop-psi-wine.vercel.app
-- **Catalog:** 240 seeded products (12 categories × 20) in
-  `backend/src/data/products.js`, synced to MongoDB by slug on every boot.
-  Admin-added products are never deleted by the sync.
+- **Catalog:** 240 seeded products (12 categories × 20, low→high price
+  spread, Star Tech / Ryans BD names + approximate prices) in
+  `backend/src/data/products.js`, inserted into MongoDB by slug on boot
+  **only when missing** (`$setOnInsert`) — admin price/name/stock edits are
+  never overwritten on restart/deploy, and admin-added products are never
+  deleted. The same 240-product snapshot ships in the frontend
+  (`frontend/src/lib/fallbackCatalog.js`) so shop/AI suggestion work offline.
+
+  | Category | Products | Price range |
+  |---|---:|---|
+  | laptop | 20 | ৳32,900 – ৳340,000 |
+  | processor | 20 | ৳4,500 – ৳62,000 |
+  | graphics-card | 20 | ৳4,500 – ৳250,000 |
+  | motherboard | 20 | ৳7,500 – ৳68,500 |
+  | ram | 20 | ৳1,450 – ৳36,500 |
+  | storage | 20 | ৳1,850 – ৳42,500 |
+  | monitor | 20 | ৳8,500 – ৳125,000 |
+  | router | 20 | ৳1,450 – ৳32,500 |
+  | cctv | 20 | ৳1,750 – ৳145,000 |
+  | printer | 20 | ৳6,450 – ৳72,500 |
+  | gadget | 20 | ৳450 – ৳38,500 |
+  | office | 20 | ৳1,850 – ৳145,000 |
 
 > **Project rule: Every update must include a README edit.**
 > Any code/feature/security change ships with a matching README change
@@ -33,9 +52,16 @@ CCTV, routers, printers, gadgets and office/factory IT.
 - Cart, wishlist, compare (max 3); checkout (Cash on Delivery / bKash /
   Card-EMI); order history ("My Orders" shows only your own orders).
 - **PC Builder** with live total + wattage/PSU estimate, and a prominent
-  **AI PC Build Suggestion** (Home + PC Builder top + header nav): budget +
-  purpose in, compatibility-matched complete build out, Add All to Cart /
-  Use in PC Builder, works offline on a saved catalog snapshot.
+  **AI PC Build Suggestion** (Home + PC Builder top + header nav) — the
+  original AI advisor restored: minimum + maximum budget, 8 use cases
+  (gaming, office, student, graphic design, video editing, programming,
+  business/workstation, general), optional free-text details, desktop build
+  **and laptop alternatives** in the same budget. It calls the backend
+  Gemini advisor (`POST /recommendations/pc`, set `GEMINI_API_KEY` +
+  optional `GEMINI_MODEL` in backend env) and falls back to a local
+  compatibility picker on the saved 240-product snapshot when the backend
+  or Gemini is unavailable. Monitor toggle, Add All to Cart and Use in
+  PC Builder included.
 - **Separate logins:** Customer Login (`/login` — register, Google, and a
   1-click **Demo Customer** login) and **Admin Login** (`/admin/login`,
   credentials only from `ADMIN_EMAIL` / `ADMIN_PASSWORD` env — there is no
@@ -127,6 +153,22 @@ frontend/src/{components,pages,context,services}
 ```
 
 ## Changelog
+
+- **2026-12-31 — Full UI/UX overlap fix + original AI advisor restored +
+  20-per-category catalog:** audited every page at 1440px and 390px
+  (home, shop, product, cart/checkout, PC Builder, admin, logins, orders,
+  wishlist, feedback) and fixed overlaps/displacement systematically —
+  header grid with flush search button, compact mobile header (194px →
+  114px) with scrollable nav, fluid product grids, cart rows that no longer
+  force 482px width on phones, admin tables scrolling inside their panel,
+  form labels aligned with inputs, sticky filter/checkout panels, clamped
+  card text, broken-image alt guard. Restored the original (pre-30-Dec)
+  AI PC advisor features: min/max budget, 8 use cases, details field,
+  laptop alternatives, backend `POST /recommendations/pc` Gemini controller
+  with catalog-preview fallback. Catalog verified at 20 products in each of
+  12 categories (240 total, low→high spread); frontend fallback snapshot
+  expanded from PC parts only to the full 240. Seed sync now inserts only
+  when missing (`$setOnInsert`) so admin edits survive restarts.
 - 2026-12-31: Crash fix — API product responses guarded (unexpected shape no longer blanks Home/PC Builder/Shop/Admin), ErrorBoundary around routes + AI PC Build section, header/footer logo switched to `public/logo.svg` (logo.png was not in the repo, so live showed a broken image), corrupted localStorage cart/wishlist no longer crashes the app.
 
 ### 2026-12-31 — AI PC Build Suggestion (prominent)

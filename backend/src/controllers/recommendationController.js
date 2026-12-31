@@ -254,3 +254,4 @@ ${JSON.stringify(catalog)}`;
     laptops
   });
 }
+

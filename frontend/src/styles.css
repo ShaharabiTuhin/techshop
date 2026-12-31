@@ -180,3 +180,166 @@ h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
   .ai-build-slot{grid-column:1/-1}
   .ai-build-why .btn{flex:1}
 }
+
+/* === 2026-12-31: full UI/UX overlap + displacement audit fix ===
+   Findings (1440 + 390 screenshots): search button overlapped input and sat
+   higher; mobile sticky header 194px tall eating screen; cart row forced
+   482px wide on 390px phone; admin table clipped right, add-product form
+   labels displaced from inputs; shop grid squeezed beside filters; hero/
+   banner buttons squeezed; card text uneven heights. Systematic fix below:
+   one spacing scale, min-width:0 flex children, overflow-x:clip (keeps
+   sticky working), aligned header grid, scrollable nav rows on mobile. */
+html,body{overflow-x:clip}
+img,video,table{max-width:100%}
+main{width:100%}
+main section{scroll-margin-top:96px}
+.grow,.layout>*,.grid>*,.hero>*,.details>*,.ai-build-result>*,.buildrow>*,.cartrow>*{min-width:0}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.2;margin:8px 0 16px}
+h2{font-size:clamp(20px,3vw,26px);line-height:1.25;margin:0 0 14px}
+p{line-height:1.55}
+input,select,textarea{font-size:16px} /* prevents iOS zoom displacement */
+
+/* Header: aligned grid, search button flush with input (no overlap) */
+.header{display:grid;grid-template-columns:auto minmax(220px,1fr) auto;align-items:center;gap:14px 18px;padding:12px 20px}
+.search{align-items:stretch;min-width:0}
+.search input{min-width:0;height:46px;padding:0 14px}
+.search .btn{height:46px;border-radius:0 14px 14px 0;margin-left:-1px;flex:none;padding:0 20px}
+.hnav{flex-wrap:nowrap;white-space:nowrap}
+.hnav a,.hnav .linkbtn{padding:8px 4px}
+.cats{scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cats::-webkit-scrollbar{display:none}
+@media(max-width:1100px){
+  .header{grid-template-columns:auto 1fr;grid-template-areas:"logo nav" "search search"}
+  .logo{grid-area:logo}.search{grid-area:search;flex-basis:auto;order:0}
+  .hnav{grid-area:nav;justify-self:end;overflow-x:auto;max-width:100%;scrollbar-width:none;padding-bottom:2px}
+  .hnav::-webkit-scrollbar{display:none}
+}
+@media(max-width:640px){
+  .topbar{font-size:12px;padding:7px 10px}
+  .header{padding:10px 12px;gap:10px}
+  .logo img{height:30px}
+  .hnav{gap:10px;font-size:14px}
+  .hnav .btn{padding:8px 12px;min-height:38px}
+  .search input{height:44px}.search .btn{height:44px;padding:0 16px}
+  main{padding:16px 12px 40px}
+}
+
+/* Hero / banner: no squeezed buttons, even spacing */
+.hero{padding:clamp(22px,4vw,40px)}
+.hero p{max-width:56ch}
+.hero .row .btn{flex:1 1 180px}
+.trust{gap:8px 18px}
+.banner{flex-wrap:wrap}
+.banner>div{flex:1 1 320px;min-width:0}
+.banner .btn{flex:none}
+@media(max-width:640px){.banner .btn{width:100%}.hero-card{padding:18px}}
+
+/* Grids: fluid columns instead of fixed counts that squeeze/displace */
+.grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.layout .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.tiles{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.kpis{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+@media(max-width:560px){
+  .grid,.layout .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .card{padding:10px}.card h3{font-size:14px;min-height:38px}
+  .price{font-size:17px}
+}
+@media(max-width:360px){.grid,.layout .grid{grid-template-columns:1fr}}
+
+/* Product card: even heights, clamped text, buttons never overlap */
+.card h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .muted{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.card .row{margin-top:auto;flex-wrap:nowrap}
+.card .row .btn.grow{min-width:0;padding:10px 8px}
+.card .heart,.card .row .btn.ghost{flex:none;width:44px;padding:10px 0}
+.badge{top:12px;left:12px}.badge.stock{right:12px}
+
+/* Shop layout: filters sticky on desktop, tidy 2-col on mobile */
+.side{flex:none}
+@media(min-width:901px){.side{position:sticky;top:92px}.checkout{position:sticky;top:92px}}
+@media(max-width:900px){
+  .side{display:grid;grid-template-columns:1fr 1fr;align-items:end}
+  .side h3{grid-column:1/-1;margin:0}
+}
+@media(max-width:480px){.side{grid-template-columns:1fr}}
+.side label,.authcard label,.checkout label{display:flex;flex-direction:column;gap:2px;font-weight:500;font-size:14px;color:#075985;min-width:0}
+
+/* Cart rows: grid that wraps cleanly on phone (was 482px wide) */
+.cartrow{display:grid;grid-template-columns:76px minmax(0,1fr) auto auto auto;gap:12px}
+.cartrow .qty{width:70px}
+@media(max-width:640px){
+  .cartrow{grid-template-columns:64px minmax(0,1fr) auto;grid-template-areas:"img info remove" "img qty price";row-gap:8px}
+  .cartrow img{grid-area:img;width:64px}
+  .cartrow .grow{grid-area:info}
+  .cartrow .qty{grid-area:qty;justify-self:start}
+  .cartrow>b{grid-area:price;align-self:center}
+  .cartrow .linkbtn{grid-area:remove;align-self:start}
+}
+
+/* Admin: tables scroll inside panel, form labels sit with their inputs */
+.panel{overflow-x:auto}
+table.admin{min-width:560px}
+form.panel{display:grid;gap:14px 16px;align-items:start}
+form.panel label{display:flex;flex-direction:column;gap:6px;font-weight:500;font-size:14px;color:#075985;min-width:0}
+form.panel input,form.panel select,form.panel textarea{width:100%;margin-top:0}
+@media(max-width:700px){form.panel{grid-template-columns:1fr!important}}
+.bar-row{grid-template-columns:minmax(90px,130px) minmax(0,1fr) auto}
+.tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;padding-bottom:4px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{white-space:nowrap;flex:none}
+
+/* PC builder rows + AI build rows: aligned, no displaced price column */
+.buildrow{grid-template-columns:150px minmax(0,1fr) 120px}
+.buildrow select{width:100%;margin-top:0}
+.buildrow b{text-align:right;white-space:nowrap}
+@media(max-width:700px){
+  .buildrow{grid-template-columns:1fr auto;grid-template-areas:"label price" "select select";row-gap:6px}
+  .buildrow>span,.buildrow>label{grid-area:label}
+  .buildrow select{grid-area:select}
+  .buildrow b{grid-area:price}
+  .ai-build-row{grid-template-columns:minmax(0,1fr) auto}
+}
+.builder{padding:clamp(16px,3vw,22px)}
+.buildtotal b{font-size:20px;color:#0369a1}
+
+/* Product details + auth + footer alignment */
+.details{align-items:start}
+.details h1{font-size:clamp(24px,3.4vw,34px)}
+.spec td:first-child{width:38%;font-weight:600;color:#075985;vertical-align:top}
+.reviewform{display:flex;flex-direction:column;gap:12px}
+.reviewform select,.reviewform textarea{margin-top:0}
+.authcard{margin:12px auto}
+.authcard h1,.authcard h2{text-align:center}
+.footer{gap:24px}
+.footer p{margin:8px 0;line-height:1.6}
+@media(max-width:900px){.footer{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.footer{grid-template-columns:1fr;padding:26px 18px}}
+.toast{max-width:calc(100vw - 24px);left:12px;right:12px;justify-content:center}
+@media(min-width:641px){.toast{left:auto;right:18px}}
+.empty{margin:8px 0}
+.sec-head{gap:12px;flex-wrap:wrap}
+.sec-head h2{margin:0}
+section{margin-top:32px}
+/* audit round 2: checkout panel must not inherit filter-grid; broken-image alt guard */
+.side.checkout{display:flex;flex-direction:column;gap:12px}
+.side.checkout h3,.side.checkout p{margin:0}
+.cartrow img{height:60px;object-fit:cover;background:rgba(224,242,254,.8);color:transparent;font-size:0}
+.card img,.details>img{color:transparent;font-size:0;background:rgba(224,242,254,.8)}
+@media(max-width:640px){.cartrow img{height:52px}}
+/* Restored original AI advisor: details field + laptop alternatives */
+.ai-build-form textarea{padding:12px 14px;border:1.5px solid #7cc4e8;border-radius:12px;background:#fff;color:#0c4a6e;font-size:16px;min-width:min(320px,100%);outline:none;resize:vertical}
+.ai-build-details{flex:1 1 280px}
+.ai-build-subtitle{margin:14px 0 4px;color:#075985}
+.ai-laptops{margin-top:22px}
+.ai-laptops h3{color:#075985;margin:0 0 12px}
+.ai-laptop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.ai-laptop-card{background:#fff;border:1px solid #bae6fd;border-radius:18px;padding:14px;display:flex;gap:14px;align-items:flex-start;box-shadow:0 8px 24px rgba(2,132,199,.10);min-width:0}
+.ai-laptop-card img{width:84px;height:64px;object-fit:cover;border-radius:12px;flex:none;background:#e0f2fe}
+.ai-laptop-card strong{display:block;color:#0369a1;font-size:18px;margin:4px 0}
+.ai-laptop-card p{margin:0 0 10px;font-size:14px}
+@media(max-width:900px){.ai-build-details{width:100%}.ai-build-form textarea{width:100%}}
+/* audit round 3: manual builder label left, price right (was swapped on mobile) */
+.buildrow>b{text-align:left}
+.buildrow>span{text-align:right;white-space:nowrap;font-weight:600;color:#075985}
