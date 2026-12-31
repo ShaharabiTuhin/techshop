@@ -23,7 +23,7 @@ export default function Shop(){
     if(sort==='popular')x=[...x].sort((a,b)=>b.sold-a.sold);
     return x; },[items,cat,brand,sort,max,q]);
   const heading=q?`Results for "${q}"`:(cat?(CAT_LABEL[cat]||cat):'All Products');
-  return <main className="layout shop-layout">
+  return <main className="shop-layout">
     <aside className="side shop-filters"><h3>Filters</h3>
       <label>Category
         <select value={cat} onChange={e=>setCat(e.target.value)}>

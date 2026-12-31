@@ -1,3 +1,47 @@
+## Changelog — 2026-12-31 cart/shop overlap + liquid animation + AI peripherals
+- **Cart fixed:** was squeezed into the 240px shop-filter grid column
+  (`.layout`) — title word-wrapped, qty overlapped price/remove. Now
+  `.cart-layout`: wide item rows left (image, title, price, qty stepper
+  −/+, line total, Remove), sticky checkout summary right, stacks on
+  mobile; notice + Continue Shopping inside the items column.
+- **Shop fixed:** `main` had both `.layout` grid and `.shop-layout` flex —
+  filters overlapped the heading/grid. Now one grid: 250px sticky filters +
+  heading/grid column, stacks ≤900px. Category pills light outline with
+  subtle radius; only the selected category is solid (NavLink query-string
+  active bug fixed in Header — all pills were solid blue).
+- **Office images matched by type:** attendance terminal, IP/corded phone,
+  switch (2 variants), UPS, scanner, IP PBX (server rack) distinct; no
+  matched image (conference bar, metal detector) -> T placeholder instead
+  of the generic network photo on every office product.
+- **Liquid animations:** liquid fill button hover/press (wave pseudo-element),
+  gooey liquid toggle switch (Monitor/keyboard/mouse/speaker), tab pill
+  glide, add-to-cart liquid progress + success squash, wishlist liquid
+  heart; `prefers-reduced-motion` respected.
+- **AI PC Build peripherals:** Keyboard / Mouse / Sound system-Speaker
+  liquid toggles beside Monitor; selected peripherals picked from catalog
+  budget-aware (reserve before core pick, gaming prefers mechanical/gaming
+  gear), included in parts list, total, why, Add All and backend-advisor
+  gap-fill. Verified: ৳80k/150k gaming+monitor+all peripherals within
+  budget; ৳60k honestly flagged over-budget (cheapest complete setup).
+- Standing lessons kept: skeleton/toast/success-check/error-shake, debounced
+  search with clear, count-up/stagger/hover-lift, lazy images + WebP sizing,
+  empty states, one light logo-blue colour family, Laws of UX (44px targets,
+  focus ring), developer info in footer. No features removed.
+- **AI result on demand only:** recommendation area blank on load/refresh,
+  no API/Gemini request until Recommend is pressed; same-input results
+  cached, double-press debounced — protects token quota.
+- **Role nav:** Admin sees Admin Panel + PC Builder/AI + Logout only (no
+  Feedback/Wishlist/Cart/My Orders/Profile); customer sees
+  wish/cart/profile/orders/feedback; guest sees feedback + sign-in.
+- **Business admin dashboard:** sidebar nav, KPI cards (sales, orders,
+  products, customers, stock, inventory value, low-stock alerts), category
+  sales chart, recent orders table, top products, order status, inventory
+  alerts, offers placement, product CRUD, feedback inbox. Real API where
+  available; catalog-computed demo fallback clearly labelled when offline.
+- Audit: home/shop/product/cart/checkout/pc-builder/admin/profile/login at
+  1440/1024/768/390 — no horizontal overflow (only intentional scrollable
+  nav/pill rows); cart + office shop screenshots verified.
+
 ## Changelog — 2026-12-31 actual brand assets + light logo-blue theme + offers
 - **His actual repo assets now used:** `Media/TechShop_Dark.png` (header),
   `TechShop_white.png`/`TechShop_light.png` (variants in brandAssets),

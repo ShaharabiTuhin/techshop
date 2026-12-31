@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, fmt, productsOf, normalizeProduct, specText } from '../services/api';
 import { useShop } from '../context/ShopContext';
@@ -6,7 +6,7 @@ import { suggestBuild, laptopAlternatives, PURPOSES } from '../lib/aiBuild';
 
 const SLOT_LABEL = {
   processor: 'Processor', motherboard: 'Motherboard', ram: 'RAM',
-  storage: 'Storage (SSD)', 'graphics-card': 'Graphics Card', psu: 'Power Supply (PSU)', case: 'Casing', monitor: 'Monitor',
+  storage: 'Storage (SSD)', 'graphics-card': 'Graphics Card', psu: 'Power Supply (PSU)', case: 'Casing', monitor: 'Monitor', keyboard: 'Keyboard', mouse: 'Mouse', speaker: 'Sound System / Speaker',
 };
 
 // AI PC Build Suggestion — original advisor restored: min/max budget, 8 use
@@ -20,6 +20,7 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
   const [purpose, setPurpose] = useState('gaming');
   const [details, setDetails] = useState('');
   const [monitor, setMonitor] = useState(false);
+  const [peripherals, setPeripherals] = useState({keyboard:false,mouse:false,speaker:false});
   const [products, setProducts] = useState(given || null);
   const [result, setResult] = useState(null);
   const [laptops, setLaptops] = useState([]);
@@ -36,7 +37,7 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
   }, [given]);
 
   const localSuggest = (min, max) => {
-    const r = suggestBuild(products, { budget: max, purpose, includeMonitor: monitor });
+    const r = suggestBuild(products, { budget: max, purpose, includeMonitor: monitor, peripherals });
     setResult(r);
     setLaptops(laptopAlternatives(products, { minBudget: min, maxBudget: max, purpose, details }));
     setMode(r?.fallback ? 'catalog-preview' : 'local');
@@ -46,6 +47,11 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
     const min = Number(minBudget), max = Number(maxBudget);
     if (!min || !max || max <= min) { setErr('Minimum budget-এর চেয়ে বেশি Maximum budget দিন।'); return; }
     if (max < 15000) { setErr('কমপক্ষে ৳15,000 maximum budget দিন।'); return; }
+    const cacheKey = JSON.stringify({min,max,purpose,details,monitor,peripherals});
+    const cached = cacheRef.current.get(cacheKey);
+    if (cached) { setResult(cached.result); setLaptops(cached.laptops); setMode(cached.mode); return; }
+    if (Date.now() - lastPressRef.current < 800) return; // debounce double-press
+    lastPressRef.current = Date.now();
     setErr(''); setBusy(true);
     try {
       const rec = await api('/recommendations/pc', {
@@ -59,9 +65,9 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
       if (Object.keys(parts).length && recTotal > 0) {
         // Backend advisor may omit GPU/PSU/case — fill missing slots from
         // the local compatibility picker so the build is always complete.
-        const local = suggestBuild(products, { budget: max, purpose, includeMonitor: monitor });
+        const local = suggestBuild(products, { budget: max, purpose, includeMonitor: monitor, peripherals });
         let total = recTotal; const why = [typeof rec.pcBuild.reason==='string'?rec.pcBuild.reason:''].filter(Boolean);
-        for (const slot of ['graphics-card','psu','case']) {
+        for (const slot of ['graphics-card','psu','case','keyboard','mouse','speaker']) {
           if (!parts[slot] && local?.parts?.[slot]) { parts[slot]=local.parts[slot]; total+=parts[slot].price;
             why.push(`${SLOT_LABEL[slot]}: ${parts[slot].name} — complete build-এর জন্য যোগ করা হয়েছে।`); }
         }
@@ -74,8 +80,14 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
       localSuggest(min, max);
     } finally { setBusy(false); }
   };
-  useEffect(() => { if (products !== null && !result) localSuggest(50000, 80000); }, [products]);
+  // No auto result / no API-Gemini request on page load or refresh —
+  // recommendation area stays blank until Recommend is pressed (token quota).
+  const cacheRef = useRef(new Map()); const lastPressRef = useRef(0);
 
+  useEffect(() => { if (!result) return;
+    const key = JSON.stringify({min:Number(minBudget),max:Number(maxBudget),purpose,details,monitor,peripherals});
+    cacheRef.current.set(key, {result, laptops, mode});
+  }, [result]);
   const parts = result?.parts && typeof result.parts==='object' ? Object.entries(result.parts).filter(([,p])=>p&&typeof p==='object') : [];
   const addAll = () => { parts.forEach(([, p]) => addCart(p)); notify('AI build-এর সব part cart-এ যোগ হয়েছে'); };
   const useInBuilder = () => {
@@ -106,10 +118,18 @@ export default function AiPcBuild({ products: given, onUseBuild }) {
             {PURPOSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </label>
-        <label className="ai-build-check">
-          <input type="checkbox" checked={monitor} onChange={e => setMonitor(e.target.checked)} />
-          Monitor সহ
-        </label>
+        <div className="ai-build-toggles">
+          <label className="ai-build-check">
+            <input className="liquid-toggle" type="checkbox" checked={monitor} onChange={e => setMonitor(e.target.checked)} />
+            Monitor সহ
+          </label>
+          {[['keyboard','Keyboard সহ'],['mouse','Mouse সহ'],['speaker','Sound system / Speaker সহ']].map(([k,l])=>(
+            <label className="ai-build-check" key={k}>
+              <input className="liquid-toggle" type="checkbox" checked={peripherals[k]}
+                onChange={e=>setPeripherals(p=>({...p,[k]:e.target.checked}))} />
+              {l}
+            </label>))}
+        </div>
         <label className="ai-build-details">আর কিছু বিবেচনা করতে হবে? (optional)
           <textarea rows="2" maxLength="500" value={details} onChange={e => setDetails(e.target.value)}
             placeholder="Preferred screen size, software, portability, or other needs" />

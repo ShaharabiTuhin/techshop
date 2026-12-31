@@ -13,7 +13,7 @@ export default function ProductCard({p,index=0}){
     <small className="card-emi muted">{p.emiAvailable?`EMI available • ${p.warranty||'Official Warranty'}`:'\u00A0'}</small>
     <div className="row">
       <button className={'btn primary grow'+(added?' btn-done':'')} onClick={add} aria-live="polite">{added?'✓ Added':'Add to Cart'}</button>
-      <button className={'btn ghost heart'+(saved?' on':'')} title="Wishlist" aria-label="Toggle wishlist" aria-pressed={saved} onClick={()=>toggleWish(p)}>{saved?'♥':'♡'}</button>
+      <button className={'btn ghost heart'+(saved?' on':'')} key={String(saved)} title="Wishlist" aria-label="Toggle wishlist" aria-pressed={saved} onClick={()=>toggleWish(p)}>{saved?'♥':'♡'}</button>
       <button className="btn ghost" title="Compare" aria-label="Toggle compare" onClick={()=>toggleCompare(p)}>⇄</button>
     </div>
   </article>;

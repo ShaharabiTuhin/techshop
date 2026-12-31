@@ -75,7 +75,8 @@ export const typeImage=(name='',category='')=>{ const n=String(name).toLowerCase
   if(/speaker/.test(n)) return U('1608043152269-423dbba4e7e1');
   if(/power bank/.test(n)) return pickPool(POOLS.powerbank,n);
   if(/ip phone|corded phone|sip-t|gxp/.test(n)) return 'https://digitoolbox.com/wp-content/uploads/2025/05/voip-ip-phone.jpg';
-  if(/switch/.test(n)) return 'http://csquaredtech.com/wp-content/uploads/2022/06/network-switches.png';
+  if(/pbx/.test(n)) return U('1558494949-ef010cbdcc31');
+  if(/switch/.test(n)) return pick2('http://csquaredtech.com/wp-content/uploads/2022/06/network-switches.png',U('1520869562399-e772f042f422'),n);
   if(/ups/.test(n)) return 'https://shop.jdb-info.com/12636-large_default/12636.jpg';
   if(/scanner/.test(n)) return 'https://ae04.alicdn.com/kf/Sdb34fa070cab44f5952b2e4bbbf33bf4f.jpg';
   if(/mesh|deco/.test(n)) return pickPool(POOLS.mesh,n);
@@ -86,6 +87,7 @@ export const typeImage=(name='',category='')=>{ const n=String(name).toLowerCase
   return '';
 };
 export const fixImage=(image,category,name='')=>{ const t=typeImage(name,category); if(t) return t;
+  if(category==='office') return ''; // no matched type image -> T placeholder, not generic network photo
   if(typeof image!=='string'||!image) return CAT_IMG[category]?`https://images.unsplash.com/${CAT_IMG[category]}?auto=format&fit=crop&w=900&q=80`:'';
   if(WRONG_IMG.some(id=>image.includes(id))&&CAT_IMG[category]) return `https://images.unsplash.com/${CAT_IMG[category]}?auto=format&fit=crop&w=900&q=80`; return image; };
 export const normalizeProduct=(p)=>{ if(!p||typeof p!=='object') return null;

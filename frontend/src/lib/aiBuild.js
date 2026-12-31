@@ -63,7 +63,20 @@ function scorePart(p, slot, purpose) {
   return s;
 }
 
-export function suggestBuild(products, { budget, purpose='gaming', includeMonitor=false }) {
+const PERIPHERAL_RE={keyboard:/keyboard/,mouse:/mouse/,speaker:/speaker|soundbar/};
+export function pickPeripheral(products,type,{budget=Infinity,purpose='general'}={}){
+  const opts=mergedPool(products).filter(p=>PERIPHERAL_RE[type]?.test(name(p))&&!/combo/.test(name(p))).sort((a,b)=>a.price-b.price);
+  if(!opts.length) return null;
+  const fit=opts.filter(p=>p.price<=budget);
+  const pool=fit.length?fit:[opts[0]];
+  // Budget-aware: gaming prefers mechanical/gaming gear, others mid-range value.
+  const scored=pool.map(p=>{let sc=Math.log10(p.price)*10;
+    if(purpose==='gaming'&&/mechanical|gaming|g102|deathadder|superlight|redragon|razer/.test(name(p)))sc+=8;
+    if(purpose!=='gaming'&&p.price>6000)sc-=8;
+    return {p,sc};}).sort((a,b)=>b.sc-a.sc);
+  return scored[0].p;
+}
+export function suggestBuild(products, { budget, purpose='gaming', includeMonitor=false, peripherals={} }) {
   const usingFallback = !(Array.isArray(products) && products.length);
   const pool = mergedPool(products);
   const by = cat => pool.filter(p => p.category === cat).sort((a,b)=>a.price-b.price);
@@ -94,6 +107,10 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
     general:     { processor:1.1, 'graphics-card':0.2, ram:0.8, storage:1.0, motherboard:0.4, monitor:0.9 },
   }[purpose] || {};
 
+  const periTypes=Object.keys(PERIPHERAL_RE).filter(t=>peripherals?.[t]);
+  const periCap=t=>Math.max(1200,budget*(t==='speaker'?0.09:0.05));
+  const periPicks={}; const periReserve=periTypes.reduce((sum,t)=>{const c=pickPeripheral(pool,t,{budget:periCap(t),purpose});periPicks[t]=c;return sum+(c?c.price:0);},0);
+  const coreBudget=Math.max(10000,budget-periReserve);
   let best = null;
   for (const cpu of cpus) {
     const ci = cpuInfo(cpu);
@@ -113,11 +130,11 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
         ...(gpu?{'graphics-card':gpu}:{}), ...(psu?{psu}:{}), ...(casePick?{case:casePick}:{}),
         ...(monitor?{monitor}:{}) };
       const total = Object.values(parts).reduce((s,p)=>s+p.price,0);
-      if (total > budget) continue;
+      if (total > coreBudget) continue;
       let score = 0;
       for (const [slot,p] of Object.entries(parts)) score += scorePart(p,slot,purpose) * (weights[slot]||0.5);
       // Prefer using most of the budget, but not by overspending on one part.
-      score += (total/budget) * 22;
+      score += (total/coreBudget) * 22;
       if (wantGPU && !gpu) score -= purpose==='gaming' ? 26 : 12;
       if (!wantGPU && gpu && ci.igpu) score -= 30; // office/student/general: don't waste budget on a GPU // APU-only gaming is a compromise
       if (!best || score > best.score) best = { parts, total, score, cpu, ci };
@@ -144,6 +161,9 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
   }
   if (!best) return null;
 
+  for(const t of periTypes){ const pick=periPicks[t];
+    if(pick&&!best.parts[t]){best.parts[t]=pick;best.total+=pick.price;} }
+  if(best.total>budget) best.overBudget=true;
   const { parts, total, ci } = best;
   const watt = 150 + Object.keys(parts).length*45 + (parts['graphics-card'] ? 120 : 0);
   const psu = Math.ceil(watt*1.4/50)*50;
@@ -154,6 +174,7 @@ export function suggestBuild(products, { budget, purpose='gaming', includeMonito
   if (parts['graphics-card']) why.push(`${parts['graphics-card'].name} — ${purpose==='gaming'?'budget-এর সবচেয়ে বড় অংশ GPU-তে, FPS-এর জন্য':'editing/render-এ GPU acceleration-এর জন্য'}।`);
   else why.push(`আলাদা graphics card নেই — processor-এর built-in graphics ব্যবহার হবে, খরচ কমবে।`);
   if (parts.monitor) why.push(`Monitor সহ সম্পূর্ণ setup।`);
+  for(const t of periTypes) if(parts[t]) why.push(`${t==='keyboard'?'Keyboard':t==='mouse'?'Mouse':'Sound system'}: ${parts[t].name} — budget-এর মধ্যে catalog থেকে বাছাই, total-এ যোগ করা।`);
   if (parts.psu) why.push(`PSU: ${parts.psu.name} — আনুমানিক ${watt}W load-এর জন্য ${psu}W+ recommended, তাই এটা বাছাই করা।`);
   else why.push(`আনুমানিক ${watt}W লাগবে — ${psu}W বা তার বেশি ভালো মানের PSU আলাদা কিনতে হবে।`);
   if (parts.case) why.push(`Casing: ${parts.case.name} — সব part বসবে এমন mid-tower case সহ complete build।`);

@@ -481,3 +481,102 @@ input[type=checkbox],input[type=radio]{width:18px!important;height:18px!importan
 input,select,textarea,.search,.tm-search{border-radius:var(--r-sm)!important}
 .card-img,.tm-slide-media img,.tm-offer-media,.offer-row img{border-radius:var(--r-md)!important}
 .tm-circle-img{border-radius:50%!important} /* category circles stay circular by design */
+
+/* Cart layout: wide item rows left, sticky summary right.
+   (Was .layout 240px/1fr shop-filter grid -> items squeezed in 240px,
+   title word-wrap, qty overlapping price/remove.) */
+.cart-layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;align-items:start}
+.cart-items{display:grid;gap:12px;min-width:0}
+.cartrow{display:grid;grid-template-columns:96px minmax(0,1fr) auto 110px auto;gap:16px;align-items:center;padding:14px}
+.cartrow img{width:96px;height:76px;object-fit:cover;border-radius:var(--r-md)}
+.cart-info{min-width:0}.cart-info b{display:block;line-height:1.35;overflow-wrap:break-word}
+.cart-info p{margin:4px 0 0;color:var(--muted)}
+.qty-stepper{display:flex;align-items:stretch;border:1.5px solid #a9c8fa;border-radius:var(--r-sm);overflow:hidden;background:#fff}
+.qty-stepper button{width:36px;min-height:44px;border:0;background:#eef5ff;color:var(--blue-dark);font-size:18px;cursor:pointer}
+.qty-stepper button:hover{background:#dbeafe}
+.qty-stepper .qty{width:48px;min-height:44px;border:0;text-align:center;font:inherit;-moz-appearance:textfield;appearance:textfield}
+.qty-stepper .qty::-webkit-outer-spin-button,.qty-stepper .qty::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.cart-line-total{text-align:right;white-space:nowrap}
+.cart-remove{white-space:nowrap}
+.cart-summary{position:sticky;top:96px;display:grid;gap:12px}
+.cart-summary h3{margin:0}
+.cart-sum-row{display:flex;justify-content:space-between;gap:12px;margin:0}
+.cart-sum-row.total{border-top:1px solid var(--line);padding-top:10px}
+.cart-summary input,.cart-summary select{width:100%;min-width:0;box-sizing:border-box}
+@media(max-width:1024px){.cart-layout{grid-template-columns:minmax(0,1fr) 320px}}
+@media(max-width:900px){.cart-layout{grid-template-columns:1fr}.cart-summary{position:static}}
+@media(max-width:640px){
+  .cartrow{grid-template-columns:72px minmax(0,1fr) auto;grid-template-areas:"img info remove" "img qty total";row-gap:10px}
+  .cartrow img{grid-area:img;width:72px;height:64px}
+  .cart-info{grid-area:info}.qty-stepper{grid-area:qty;justify-self:start}
+  .cart-line-total{grid-area:total;align-self:center}.cart-remove{grid-area:remove;align-self:start}
+}
+
+/* Shop: fixed filter column + heading/grid column, never overlap.
+   (main had both .layout grid and .shop-layout flex -> filters covered heading.) */
+.shop-layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;align-items:start}
+.shop-filters{position:sticky;top:96px;width:auto;min-width:0}
+.shop-layout>section{min-width:0}
+.shop-layout>section>h1{margin-top:0}
+@media(max-width:900px){.shop-layout{grid-template-columns:1fr}.shop-filters{position:static}}
+/* Category pills: light outline, subtle radius; only active is solid */
+.tm-cats a{background:#fff!important;color:var(--blue-dark)!important;border:1.5px solid #bcd6fb!important;border-radius:var(--r-md)!important;padding:8px 14px}
+.tm-cats a:hover{background:#eef5ff!important}
+.tm-cats a.active{background:var(--blue)!important;color:#fff!important;border-color:var(--blue)!important}
+.tm-brandpill{border-radius:var(--r-md)!important;border:1.5px solid #bcd6fb;background:#fff}
+
+/* Liquid animations (from Tuhin's reels): fill button, gooey toggle,
+   tab pill glide, add-to-cart liquid progress, liquid heart. */
+.btn{position:relative;overflow:hidden;isolation:isolate;transition:transform .18s cubic-bezier(.34,1.56,.64,1),color .25s,background .25s}
+.btn::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-130%;height:220%;z-index:-1;
+  background:var(--blue);border-radius:42% 58% 0 0/100% 100% 0 0;transform:translateY(55%) rotate(0deg);
+  transition:transform .55s cubic-bezier(.22,1,.36,1)}
+.btn:hover::before{transform:translateY(18%) rotate(2deg)}
+.btn:active{transform:scale(.96,.92)}
+.btn.primary::before{background:var(--blue-dark)}
+.btn.ghost:hover,.btn:not(.primary):hover{color:#fff}
+.btn-done::before{transform:translateY(18%)!important;background:#0a7d4f}
+@keyframes liquidProgress{from{transform:translateY(60%)}to{transform:translateY(15%)}}
+.btn-done{animation:liquidSquash .45s cubic-bezier(.34,1.8,.64,1)}
+@keyframes liquidSquash{0%{transform:scale(1,1)}35%{transform:scale(1.04,.9)}70%{transform:scale(.98,1.03)}100%{transform:scale(1,1)}}
+/* Gooey liquid toggle switch */
+input.liquid-toggle{appearance:none;-webkit-appearance:none;width:52px!important;height:30px!important;flex:0 0 52px;
+  border-radius:999px;background:#cfe3fb;border:2px solid #a9c8fa;cursor:pointer;position:relative;
+  transition:background .35s,border-color .35s}
+input.liquid-toggle::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 6px rgba(0,60,160,.3);
+  transition:left .45s cubic-bezier(.34,1.8,.64,1),width .25s,border-radius .35s}
+input.liquid-toggle:active::after{width:32px;border-radius:999px}
+input.liquid-toggle:checked{background:var(--blue);border-color:var(--blue)}
+input.liquid-toggle:checked::after{left:24px}
+input.liquid-toggle:checked:active::after{left:14px}
+/* Tab pill liquid glide */
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{transition:background .35s,color .35s,transform .25s cubic-bezier(.34,1.56,.64,1);border-radius:var(--r-md)}
+.tab:active{transform:scale(.94,.9)}
+.tab.on{background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(0,102,245,.3)}
+/* Wishlist liquid heart */
+@keyframes liquidHeart{0%{transform:scale(.6) rotate(-8deg)}45%{transform:scale(1.35) rotate(6deg)}70%{transform:scale(.92)}100%{transform:scale(1)}}
+.heart.on{animation:liquidHeart .55s cubic-bezier(.34,1.8,.64,1);color:var(--blue)}
+@media (prefers-reduced-motion:reduce){
+  .btn::before,.tab,input.liquid-toggle::after{transition:none}
+  .btn-done,.heart.on{animation:none}
+}
+.ai-build-toggles{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+@media(max-width:1100px){.cart-layout{grid-template-columns:minmax(0,1fr) 300px}}
+@media(max-width:900px){.cart-layout{grid-template-columns:1fr}}
+.cart-summary{width:auto;box-sizing:border-box;min-width:0}
+
+/* Business admin dashboard: sidebar nav + content (idea from standard
+   ecommerce dashboards, TechShop light logo-blue, not copied) */
+.admin-shell{display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-areas:"head head" "side content";gap:18px;align-items:start}
+.admin-main{grid-area:head;min-width:0}
+.admin-sidebar{grid-area:side;position:sticky;top:96px;display:grid;gap:6px;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:12px}
+.admin-nav-item{text-align:left;justify-content:flex-start;width:100%;background:transparent;border:0;padding:11px 12px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
+.admin-nav-item:hover{background:#eef5ff}
+.admin-content{grid-area:content;min-width:0;display:grid;gap:16px}
+.admin-grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+@media(max-width:900px){.admin-shell{grid-template-columns:1fr;grid-template-areas:"head" "side" "content"}
+  .admin-sidebar{position:static;display:flex;overflow-x:auto}.admin-nav-item{width:auto;white-space:nowrap}
+  .admin-grid2{grid-template-columns:1fr}}
