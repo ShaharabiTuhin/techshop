@@ -74,10 +74,13 @@ function HeroCarousel({all,slides}){
   </section>;
 }
 
-/* Auto-sliding rail (Top Tech Brands / Daily Offers): advances every
-   2 seconds, pauses on hover/focus/touch, respects reduced-motion.
+/* Continuous marquee rail (Top Tech Brands / Daily Offers): the track
+   moves smoothly and constantly (linear CSS animation, no step/slide
+   jumps), pauses on hover/focus/touch, respects reduced-motion.
    Items come from Admin > Offers & Placement (placement top-brands /
-   daily-offers); discount text only from admin-set discountPct. */
+   daily-offers); Daily Offers are specific products only, Top Brands are
+   computed from units sold (Sony PS5 card included) unless admin
+   customised them; discount text only from admin-set discountPct. */
 function useVisible(kind){
   const calc=()=>{ const w=typeof window==='undefined'?1280:window.innerWidth;
     return kind==='brand' ? (w<=760?1:w<=1024?2:3)
@@ -89,39 +92,26 @@ function useVisible(kind){
 }
 function SlideRail({items,kind,label,render}){
   const visible=useVisible(kind);
-  const [offset,setOffset]=useState(0);
   const [paused,setPaused]=useState(false);
-  const [instant,setInstant]=useState(false);
-  const sliding=items.length>1; // slide even when items == visible window (e.g. 3 brands / 6 daily on desktop) — wrap duplicates fill the window
-  useEffect(()=>{ setOffset(0); },[items.length,visible]);
-  useEffect(()=>{
-    if(!sliding||paused||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const t=setInterval(()=>setOffset(o=>o+1),2000);
-    return ()=>clearInterval(t);
-  },[sliding,paused,items.length]);
-  // Continuous queue, no jump on wrap: duplicated first window is identical
-  // to offset 0, so snapping back instantly after the slide is invisible.
-  const wrapBack=()=>{ if(offset<items.length)return; setInstant(true); setOffset(0);
-    requestAnimationFrame(()=>requestAnimationFrame(()=>setInstant(false))); };
-  useEffect(()=>{
-    if(offset<items.length)return;
-    const t=setTimeout(wrapBack,780); // fallback if transitionend is missed
-    return ()=>clearTimeout(t);
-  },[offset,items.length]);
-  const shown=sliding?[...items,...Array.from({length:visible},(_,n)=>items[n%items.length])]:items;
-  return <div className="tm-rail" role="region" aria-roledescription="carousel" aria-label={label}
+  const moving=items.length>1;
+  // One half of the track must cover the visible window; the track holds
+  // two identical halves and animates to translateX(-50%), so the loop
+  // point is invisible and movement never stops or jumps.
+  const repeats=moving?Math.max(1,Math.ceil(visible/items.length)):1;
+  const half=Array.from({length:repeats},()=>items).flat();
+  const shown=moving?[...half,...half]:items;
+  // Constant readable speed: ~6s per brand card, ~3.5s per daily product.
+  const duration=half.length*(kind==='brand'?6:3.5);
+  return <div className="tm-rail tm-marquee" role="region" aria-label={label}
       onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)}
       onFocus={()=>setPaused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setPaused(false)}}
       onTouchStart={()=>setPaused(true)} onTouchEnd={()=>setPaused(false)}>
-    <div className="tm-rail-track" style={{'--vis':visible,
-        transform:`translateX(-${offset*(100/visible)}%)`,
-        transition:instant?'none':undefined}} onTransitionEnd={wrapBack}>
+    <div className={'tm-rail-track'+(moving?' tm-marquee-track':'')}
+        style={{'--vis':visible,'--marquee-duration':duration+'s',
+          animationPlayState:paused?'paused':undefined}}>
       {shown.map((item,n)=><div key={(item.id||item.title||n)+'-'+n} className="tm-rail-slide"
-        aria-hidden={sliding&&n>=items.length?true:undefined}>{render(item)}</div>)}
+        aria-hidden={moving&&n>=half.length?true:undefined}>{render(item)}</div>)}
     </div>
-    {sliding&&<div className="tm-rail-dots" aria-hidden="true">
-      {items.map((item,n)=><span key={item.id||n} className={n===(offset%items.length)?'on':''}/>)}
-    </div>}
   </div>;
 }
 

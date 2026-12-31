@@ -10,6 +10,18 @@ export const imgUrl=(src,w=640)=>{ if(!src||src.startsWith('data:')||!src.includ
   try{ const u=new URL(src); u.searchParams.set('w',String(w)); u.searchParams.set('fm','webp'); u.searchParams.set('q','75'); return u.toString(); }catch{ return src; } };
 export const imgFallback=(src)=>{ if(!src||src.startsWith('data:')) return src; try{const u=new URL(src); return 'https://images.weserv.nl/?url='+encodeURIComponent(u.host+u.pathname+u.search)+'&w=800&output=webp';}catch{return src;} };
 export const specText=(v)=>typeof v==='string'?v:v&&typeof v==='object'?Object.entries(v).map(([k,val])=>`${k}: ${val}`).join(' • '):'';
+// Proper spec rows for object OR string specs. Never Object.entries(a string)
+// (that iterates characters: 0:'8', 1:'M', ...).
+export const specEntries=(v)=>{
+  if(v&&typeof v==='object'&&!Array.isArray(v)) return Object.entries(v).filter(([,val])=>val!==null&&val!==undefined&&String(val).trim()!=='').map(([k,val])=>[String(k),typeof val==='object'?specText(val):String(val)]);
+  if(Array.isArray(v)) return v.map((val,i)=>['Feature '+(i+1),specText(val)||String(val)]).filter(([,val])=>val.trim());
+  if(typeof v!=='string'||!v.trim()) return [];
+  const parts=v.split(/[•;\n]+/).map(x=>x.trim()).filter(Boolean);
+  const rows=parts.map(part=>{ const m=part.match(/^([^:]{2,40}):\s*(.+)$/); return m?[m[1].trim(),m[2].trim()]:null; });
+  if(rows.every(Boolean)) return rows;
+  // Plain feature string e.g. "8MP 4K • ColorVu • PoE" -> one row per feature.
+  return parts.map((part,i)=>[parts.length>1?'Feature '+(i+1):'Specification',part]);
+};
 // Exact-model product image per catalog slug (256/256 unique, no pooled duplicates).
 // Sources: Star Tech BD / manufacturer / retailer product photos, model-matched,
 // load-verified 2026-12-31 (HTTP 200 image/* with cross-origin Referer) and

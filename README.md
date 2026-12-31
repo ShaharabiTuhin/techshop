@@ -1,3 +1,5 @@
+## Changelog — 2026-12-31 product specs table fix
+- Product details specs no longer iterate a string character-by-character (0:8, 1:M...); object/string/array specs parse into proper Brand/Feature/Warranty rows.
 ## Changelog — 2026-12-31 flatten buttons/cards
 - Button/card vertical padding+height reduced (36px buttons, side padding unchanged), mobile 40px tap target.
 ## Changelog — 2026-12-31 UI audit fixes
@@ -583,3 +585,14 @@ frontend/src/{components,pages,context,services}
 - Real admin stays secure: real login still requires the env/DB admin
   account, and the backend explicitly rejects the public demo credential
   pair (regression-tested) so it can never mint a real admin token.
+
+## Changelog — 2026-12-31 (continuous marquee rails)
+- Top Tech Brands + Daily Offers now move **continuously and smoothly**
+  (linear marquee animation, no step-by-step slide): the track holds two
+  identical halves and loops at -50% with no visible jump; hovering (or
+  keyboard focus / touch) pauses the movement, leaving resumes it.
+  Speed is constant and readable (~6s per brand card, ~3.5s per daily
+  product); reduced-motion users get a static, scrollable rail instead.
+- Daily Offers stay specific products only (Admin-changeable, up to 20);
+  Top Tech Brands stay most-sell based with the Sony PS5 card, unless the
+  Admin customised them in Offers & Placement.
