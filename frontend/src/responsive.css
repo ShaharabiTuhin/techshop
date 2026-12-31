@@ -703,3 +703,82 @@ input.liquid-toggle:active::after{width:26px} input.liquid-toggle:checked:active
 .admin-search input{padding:11px 12px;border:1.5px solid #a9b4e6;border-radius:8px;background:#fff;color:#0a1253}
 .disc-edit{display:inline-flex;gap:6px;align-items:center}
 .disc-edit input{width:64px;padding:8px;border:1.5px solid #a9b4e6;border-radius:8px;color:#0a1253}
+
+/* === Top Tech Brands + Daily Offers auto-slide rails (2s, hover pause) === */
+.tm-rail{overflow:hidden;padding:4px 2px 10px}
+.tm-rail-track{display:flex;transition:transform .6s cubic-bezier(.22,1,.36,1);will-change:transform}
+.tm-rail-slide{flex:0 0 calc(100%/var(--vis,3));min-width:0;padding-right:16px;box-sizing:border-box}
+.tm-rail-slide:last-child{padding-right:0}
+.tm-rail-slide .tm-brandcard,.tm-rail-slide .tm-offer{height:100%;box-sizing:border-box}
+.tm-rail-slide .tm-brandcard{display:block}
+.tm-brandcard{background:linear-gradient(120deg,#ffffff,#e6e9f8)!important;color:var(--ink)!important;
+  border:1px solid #c3c9ea;box-shadow:0 12px 28px rgba(10,18,83,.12)}
+.tm-brandcard-name{color:#0a1253}
+.tm-brandcard-off{color:#0a1253!important;font-weight:800}
+.tm-offer{background:#fff;border:1.5px solid #c3c9ea;box-shadow:0 8px 22px rgba(10,18,83,.08)}
+.tm-offer:hover{border-color:#0a1253;box-shadow:0 14px 30px rgba(10,18,83,.16)}
+.tm-offer b{color:#0a1253}
+.tm-offer span:last-child{color:#0a1253}
+.tm-rail-dots{display:flex;gap:6px;justify-content:center;margin-top:12px}
+.tm-rail-dots span{width:8px;height:8px;border-radius:999px;background:#c3c9ea;transition:all .3s}
+.tm-rail-dots span.on{width:22px;background:#0a1253}
+@media (prefers-reduced-motion:reduce){.tm-rail-track{transition:none}}
+
+/* === FINAL specificity: dark navy hero/footer actually apply === */
+body main .tm-hero{background-color:#0a1253!important;
+  background-image:radial-gradient(640px 420px at 88% 12%,rgba(70,90,220,.55),transparent 62%),linear-gradient(118deg,#070d3d 0%,#0a1253 52%,#16206e 100%)!important;
+  color:#fff!important;border-color:#0a1253!important}
+body main .tm-hero h1,body main .tm-hero h2,body main .tm-hero p,
+body main .tm-hero .tm-eyebrow{color:#fff!important}
+body main .tm-hero .tm-eyebrow{background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.35)!important}
+body main .tm-hero .btn,body main .tm-hero .tm-cta,body main .tm-hero .tm-ghost{
+  background:#fff!important;color:#0a1253!important;border-color:#fff!important}
+body main .tm-hero .tm-arrow{background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.4)!important}
+body main .tm-hero .tm-dots button{background:rgba(255,255,255,.4)!important}
+body main .tm-hero .tm-dots button.on{background:#fff!important}
+body footer.footer.tm-footer{background-color:#070d3d!important;
+  background-image:linear-gradient(180deg,#0d1763,#070d3d)!important;color:#e8ebff!important}
+body footer.footer.tm-footer b,body footer.footer.tm-footer>nav>b{color:#fff!important;border-bottom-color:rgba(255,255,255,.35)!important}
+body footer.footer.tm-footer a,body footer.footer.tm-footer p,
+body footer.footer.tm-footer .muted,body footer.footer.tm-footer .tm-copy,
+body footer.footer.tm-footer .dev-info,body footer.footer.tm-footer .dev-info b,
+body footer.footer.tm-footer .dev-links a{color:#e8ebff!important}
+body footer.footer.tm-footer a:hover{color:#fff!important}
+/* Toggle: true 44x24 pill, knob vertically centred (beats input min-height:44px
+   and checkbox 18px rules that made it a square box) */
+input[type=checkbox].liquid-toggle{appearance:none!important;-webkit-appearance:none!important;
+  width:44px!important;height:24px!important;min-height:24px!important;max-height:24px!important;
+  flex:0 0 44px!important;padding:0!important;margin:0!important;box-sizing:border-box!important;
+  border-radius:999px!important;background:#c3c9ea!important;border:2px solid #9aa3d9!important;
+  position:relative!important;cursor:pointer;vertical-align:middle}
+input[type=checkbox].liquid-toggle::after{content:"";position:absolute;top:50%!important;left:2px;
+  width:18px!important;height:18px!important;border-radius:50%!important;background:#fff!important;
+  transform:translateY(-50%);box-shadow:0 2px 6px rgba(10,18,83,.35);
+  transition:left .4s cubic-bezier(.34,1.8,.64,1),width .25s}
+input[type=checkbox].liquid-toggle:checked{background:#0a1253!important;border-color:#0a1253!important}
+input[type=checkbox].liquid-toggle:checked::after{left:20px}
+input[type=checkbox].liquid-toggle:active::after{width:26px!important;border-radius:999px!important}
+input[type=checkbox].liquid-toggle:checked:active::after{left:12px}
+
+/* === Footer: organised, smaller, compact === */
+body footer.footer.tm-footer{display:grid!important;grid-template-columns:1.5fr 1fr 1fr!important;
+  gap:14px 36px!important;padding:22px clamp(18px,4vw,40px) 14px!important;
+  font-size:13.5px!important;line-height:1.45;align-items:start}
+body footer.footer.tm-footer .footer-logo img{height:28px!important;width:auto!important}
+body footer.footer.tm-footer .tm-foot-brand p{margin:6px 0 0!important}
+body footer.footer.tm-footer .tm-foot-contact{margin-top:4px!important}
+body footer.footer.tm-footer>nav>b{display:block;font-size:13px;letter-spacing:.04em;
+  text-transform:uppercase;padding-bottom:5px;margin-bottom:7px}
+body footer.footer.tm-footer ul{list-style:none;margin:0!important;padding:0!important;
+  display:grid!important;gap:1px!important}
+body footer.footer.tm-footer ul a{display:inline-block;min-height:0!important;padding:2.5px 0!important;font-size:13.5px}
+body footer.footer.tm-footer .dev-info{grid-column:1/-1!important;display:flex!important;flex-wrap:wrap;
+  align-items:center;gap:4px 8px!important;border-top:1px solid rgba(255,255,255,.22)!important;
+  padding-top:10px!important;margin-top:2px!important;font-size:13px!important}
+body footer.footer.tm-footer .dev-links{display:inline-flex;gap:12px}
+body footer.footer.tm-footer .tm-copy{grid-column:1/-1!important;margin:0!important;padding:0!important;
+  font-size:12px!important;opacity:.85}
+@media(max-width:760px){
+  body footer.footer.tm-footer{grid-template-columns:1fr 1fr!important;gap:14px 20px!important;padding:18px 16px 12px!important}
+  body footer.footer.tm-footer .tm-foot-brand{grid-column:1/-1!important}
+}

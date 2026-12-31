@@ -2,13 +2,24 @@
 // admin PUT /admin/offers) when available; localStorage demo fallback with
 // a visible note in Admin when the backend is offline.
 export const PLACEMENTS=[
-  ['hero','Hero slide'],['top-deals','Top deals'],['daily-offers','Daily offers'],
+  ['hero','Hero slide'],['top-deals','Top deals'],['top-brands','Top Tech Brands'],['daily-offers','Daily offers'],
   ['featured','Featured (Customers Love)'],['category-banner','Category banner'],
 ];
 export const DEFAULT_OFFERS=[
   {id:'d1',placement:'hero',eyebrow:'Laptop & PC fest',title:'WORK. GAME.\nCREATE.',sub:'Gaming and office laptops with official warranty — EMI from 3 to 36 months.',cta:'Shop laptops',to:'/shop?category=laptop',cat:'laptop',image:'',productSlug:''},
   {id:'d2',placement:'hero',eyebrow:'Security packages',title:'CCTV SETUP\nMADE EASY.',sub:'Camera, DVR and installation-ready packages for home, shop and factory.',cta:'See CCTV packages',to:'/shop?category=cctv',cat:'cctv',image:'',productSlug:''},
   {id:'d3',placement:'hero',eyebrow:'Build your own',title:'YOUR PC,\nYOUR BUDGET.',sub:'Tell the AI builder your budget and purpose — get a matched parts list in seconds.',cta:'Try AI PC Build',to:'/pc-builder#ai-pc-build',cat:'graphics-card',image:'',productSlug:''},
+  // Top Tech Brands + Daily Offers defaults (admin-editable in Offers &
+  // Placement; discountPct stays 0 = no "Up to % off" until admin sets it)
+  ...[['HP','laptop','Laptops for work & study'],['Hikvision','cctv','CCTV & security'],
+      ['Logitech','gadget','Gadgets & accessories'],['Samsung','monitor','Monitors & displays'],
+      ['ASUS','laptop','Gaming laptops'],['TP-Link','router','Networking & Wi-Fi']]
+    .map(([brand,cat,tag],i)=>({id:'b'+(i+1),placement:'top-brands',eyebrow:tag,title:brand,sub:'',cta:'Shop now',
+      to:`/shop?q=${encodeURIComponent(brand)}`,cat,brand,price:0,discountPct:0,image:'',productSlug:''})),
+  ...[['Laptop','laptop'],['Monitor','monitor'],['CCTV','cctv'],['Router','router'],
+      ['Printer','printer'],['Gadget','gadget'],['Office IT','office'],['Graphics Card','graphics-card']]
+    .map(([label,cat],i)=>({id:'o'+(i+1),placement:'daily-offers',eyebrow:'Daily offer',title:label,sub:'',cta:'Shop now',
+      to:`/shop?category=${cat}`,cat,brand:'',price:0,discountPct:0,image:'',productSlug:''})),
 ];
 const KEY='ts_offers_v1';
 const clean=o=>({id:String(o.id||Date.now()),placement:PLACEMENTS.some(([v])=>v===o.placement)?o.placement:'hero',

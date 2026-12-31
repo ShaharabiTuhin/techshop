@@ -73,6 +73,54 @@ function HeroCarousel({all,slides}){
   </section>;
 }
 
+/* Auto-sliding rail (Top Tech Brands / Daily Offers): advances every
+   2 seconds, pauses on hover/focus/touch, respects reduced-motion.
+   Items come from Admin > Offers & Placement (placement top-brands /
+   daily-offers); discount text only from admin-set discountPct. */
+function useVisible(kind){
+  const calc=()=>{ const w=typeof window==='undefined'?1280:window.innerWidth;
+    return kind==='brand' ? (w<=760?1:w<=1024?2:3)
+                          : (w<=480?2:w<=760?3:w<=1024?4:6); };
+  const [v,setV]=useState(calc);
+  useEffect(()=>{ const f=()=>setV(calc()); window.addEventListener('resize',f);
+    return ()=>window.removeEventListener('resize',f); },[kind]);
+  return v;
+}
+function SlideRail({items,kind,label,render}){
+  const visible=useVisible(kind);
+  const [offset,setOffset]=useState(0);
+  const [paused,setPaused]=useState(false);
+  const [instant,setInstant]=useState(false);
+  const sliding=items.length>visible;
+  useEffect(()=>{ setOffset(0); },[items.length,visible]);
+  useEffect(()=>{
+    if(!sliding||paused||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const t=setInterval(()=>setOffset(o=>o+1),2000);
+    return ()=>clearInterval(t);
+  },[sliding,paused,items.length]);
+  useEffect(()=>{
+    if(offset<items.length)return;
+    const t=setTimeout(()=>{ setInstant(true); setOffset(0);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>setInstant(false))); },650);
+    return ()=>clearTimeout(t);
+  },[offset,items.length]);
+  const shown=sliding?[...items,...items.slice(0,visible)]:items;
+  return <div className="tm-rail" role="region" aria-roledescription="carousel" aria-label={label}
+      onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)}
+      onFocus={()=>setPaused(true)} onBlur={()=>setPaused(false)}
+      onTouchStart={()=>setPaused(true)} onTouchEnd={()=>setPaused(false)}>
+    <div className="tm-rail-track" style={{'--vis':visible,
+        transform:`translateX(-${offset*(100/visible)}%)`,
+        transition:instant?'none':undefined}}>
+      {shown.map((item,n)=><div key={(item.id||item.title||n)+'-'+n} className="tm-rail-slide"
+        aria-hidden={sliding&&n>=items.length?true:undefined}>{render(item)}</div>)}
+    </div>
+    {sliding&&<div className="tm-rail-dots" aria-hidden="true">
+      {items.map((item,n)=><span key={item.id||n} className={n===(offset%items.length)?'on':''}/>)}
+    </div>}
+  </div>;
+}
+
 export default function Home(){
   const [featured,setFeatured]=useState([]);
   const [all,setAll]=useState([]);
@@ -96,19 +144,24 @@ export default function Home(){
   const topDeals=useMemo(()=>{ const picked=offerProducts('top-deals');
     return [...picked,...deals.filter(p=>!picked.some(x=>x.slug===p.slug))].slice(0,8); },[offers,all,deals]);
   const featuredPicked=offerProducts('featured');
-  const dailyOffers=byPlacement('daily-offers');
+  const dailyOffers=byPlacement('daily-offers').length?byPlacement('daily-offers')
+    :DEFAULT_OFFERS.filter(o=>o.placement==='daily-offers');
+  const brandOffers=byPlacement('top-brands').length?byPlacement('top-brands')
+    :DEFAULT_OFFERS.filter(o=>o.placement==='top-brands');
   const bannerOffer=byPlacement('category-banner')[0];
   const brands=useMemo(()=>{
     const count={}; all.forEach(p=>{if(p.brand)count[p.brand]=(count[p.brand]||0)+1});
     return Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,11).map(([b])=>b);
   },[all]);
   const catImg=slug=>all.find(p=>p.category===slug&&p.image)?.image||'';
-  const catOff=slug=>Math.max(0,...all.filter(p=>p.category===slug).map(offPct));
-  const showcase=[['HP','laptop','Laptops for work & study'],['Hikvision','cctv','CCTV & security'],['Logitech','gadget','Gadgets & accessories']]
-    .map(([brand,cat,tag])=>{
+  const showcase=brandOffers.map(o=>{
+      const prod=all.find(p=>p.slug===o.productSlug);
+      const brand=o.brand||prod?.brand||o.title;
       const items=all.filter(p=>p.brand===brand);
-      const img=(items.find(p=>p.category===cat&&p.image)||items.find(p=>p.image))?.image||catImg(cat);
-      return {brand,cat,tag,img,off:Math.max(0,...items.map(offPct))};
+      const img=o.image||prod?.image||(items.find(p=>p.category===o.cat&&p.image)||items.find(p=>p.image))?.image||catImg(o.cat);
+      // Manual discount only: "Up to % off" solely from admin-set discountPct.
+      return {id:o.id,brand,tag:o.eyebrow||o.sub||'',img,off:Number(o.discountPct)||0,
+        to:o.to||`/shop?q=${encodeURIComponent(brand)}`};
     });
 
   return <main className="tm-home">
@@ -148,43 +201,29 @@ export default function Home(){
 
     <section aria-label="Top brands">
       <SectionHead grey="Top" blue="Tech Brands" to="/shop"/>
-      <div className="tm-showcase">
-        {showcase.map(({brand,tag,img,off})=>(
-          <Link key={brand} className="tm-brandcard" to={`/shop?q=${encodeURIComponent(brand)}`}>
-            <span className="tm-brandcard-tag">{tag}</span>
-            <span className="tm-brandcard-name">{brand}</span>
-            {off>0&&<span className="tm-brandcard-off">Up to {off}% off</span>}
-            <span className="tm-brandcard-media" aria-hidden="true">
-              {img?<img src={imgUrl(img,520)} alt="" width="520" height="380" loading="lazy" decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
-                  :<img src={iconData} alt="" width="140" height="140" loading="lazy"/>}
-            </span>
-          </Link>
-        ))}
-      </div>
+      <SlideRail items={showcase} kind="brand" label="Top Tech Brands" render={({brand,tag,img,off,to})=>(
+        <Link className="tm-brandcard" to={to}>
+          {tag&&<span className="tm-brandcard-tag">{tag}</span>}
+          <span className="tm-brandcard-name">{brand}</span>
+          {off>0&&<span className="tm-brandcard-off">Up to {off}% off</span>}
+          <span className="tm-brandcard-media" aria-hidden="true">
+            {img?<img src={imgUrl(img,520)} alt="" width="520" height="380" loading="lazy" decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
+                :<img src={iconData} alt="" width="140" height="140" loading="lazy"/>}
+          </span>
+        </Link>)}/>
     </section>
 
     <section aria-label="Daily offers">
       <SectionHead grey="Daily" blue="Offers" to="/shop?sort=popular"/>
-      <div className="tm-offers">
-        {dailyOffers.length?dailyOffers.slice(0,6).map(o=>{
-          const prod=all.find(p=>p.slug===o.productSlug);
-          const img=o.image||prod?.image||catImg(o.cat); const off=Number(o.discountPct)||0; // manual offer discount only
-          return <Link key={o.id} className="tm-offer" to={o.to||(prod?`/product/${prod.slug}`:'/shop')}>
-            <span className="tm-offer-media">{img?<img src={imgUrl(img,420)} alt="" width="420" height="300" loading="lazy" decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>:<img src={iconData} alt="" width="110" height="110" loading="lazy"/>}</span>
-            <b>{o.title||prod?.name||o.eyebrow}</b>{off>0&&<span>Up to {off}% off</span>}
-          </Link>;})
-        :CATS.slice(0,6).map(([label,slug])=>{
-          const img=catImg(slug); const off=catOff(slug);
-          return <Link key={slug} className="tm-offer" to={`/shop?category=${slug}`}>
-            <span className="tm-offer-media">
-              {img?<img src={imgUrl(img,420)} alt="" width="420" height="300" loading="lazy" decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>
-                  :<img src={iconData} alt="" width="110" height="110" loading="lazy"/>}
-            </span>
-            <b>{label}</b>
-            {off>0&&<span>Up to {off}% off</span>}
-          </Link>;
-        })}
-      </div>
+      <SlideRail items={dailyOffers} kind="daily" label="Daily Offers" render={o=>{
+        const prod=all.find(p=>p.slug===o.productSlug);
+        const img=o.image||prod?.image||catImg(o.cat);
+        const off=Number(o.discountPct)||0; // manual admin discount only
+        return <Link className="tm-offer" to={o.to||(prod?`/product/${prod.slug}`:'/shop')}>
+          <span className="tm-offer-media">{img?<img src={imgUrl(img,420)} alt="" width="420" height="300" loading="lazy" decoding="async" onError={e=>{e.currentTarget.classList.add('tm-img-fallback');e.currentTarget.src=iconData}}/>:<img src={iconData} alt="" width="110" height="110" loading="lazy"/>}</span>
+          <b>{o.title||prod?.name||o.eyebrow}</b>
+          {off>0&&<span>Up to {off}% off</span>}
+        </Link>;}}/>
     </section>
 
     <section className="banner">

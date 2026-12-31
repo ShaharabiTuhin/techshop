@@ -50,6 +50,6 @@ export default function ProductCombobox({products=[],value,onPick,label='Pick pr
       </span>}
     </span>
     {selected&&<small className="combo-selected">{selected.brand} • {selected.category} • {fmt(selected.price)}
-      {selected.oldPrice>selected.price?` (was ${fmt(selected.oldPrice)})`:''}</small>}
+      {selected.discountManual===true&&selected.oldPrice>selected.price?` (was ${fmt(selected.oldPrice)})`:''}</small>}
   </label>;
 }

@@ -1,5 +1,5 @@
 import Offer from '../models/Offer.js';
-const PLACEMENTS=['hero','top-deals','daily-offers','featured','category-banner'];
+const PLACEMENTS=['hero','top-deals','top-brands','daily-offers','featured','category-banner'];
 const clean=o=>({id:String(o.id||Date.now()).slice(0,64),
   placement:PLACEMENTS.includes(o.placement)?o.placement:'hero',
   eyebrow:String(o.eyebrow||'').slice(0,120),title:String(o.title||'').slice(0,160),
@@ -11,7 +11,8 @@ export async function listOffers(req,res){
   catch{ res.json({offers:[]}); }
 }
 export async function replaceOffers(req,res){
-  const list=Array.isArray(req.body?.offers)?req.body.offers.slice(0,30).map(clean):null;
+  let list=Array.isArray(req.body?.offers)?req.body.offers.slice(0,60).map(clean):null;
+  if(list){ const per={}; list=list.filter(o=>{ per[o.placement]=(per[o.placement]||0)+1; return per[o.placement]<=10; }); }
   if(!list) return res.status(400).json({message:'offers array required'});
   await Offer.deleteMany({}); if(list.length) await Offer.insertMany(list);
   res.json({ok:true,offers:list});

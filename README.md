@@ -1,3 +1,37 @@
+## Changelog — 2026-12-31 compact organised footer
+- Footer smaller/organised: 3-column grid (brand | Popular Categories |
+  Customer Services), tighter padding/gaps/font, 28px logo, compact link
+  rows, developer info + copyright as slim bottom strips; mobile brand
+  full-width with the two link columns side by side. Navy/white contrast kept.
+
+## Changelog — 2026-12-31 navy specificity + pill toggle + manual-discount guard
+- Hero/footer dark navy forced with high-specificity final CSS
+  (`body main .tm-hero`, `body footer.footer.tm-footer`, background-color +
+  image !important, white text/buttons/dots/dev-info).
+- Toggle switch is a true 44x24 pill with vertically centred knob
+  (overrides global input min-height:44px and checkbox 18px rules that
+  made it a square box); checked knob slides right, liquid stretch on press.
+- Discount badges/old prices guarded everywhere by `discountManual===true`
+  (ProductCard, ProductDetails, Admin combobox) on top of normalizeProduct
+  stripping non-manual oldPrice; live DB oldPrice alone shows nothing.
+
+## Changelog — 2026-12-31 Top Tech Brands + Daily Offers admin sliding rails
+- **Admin-editable:** new `top-brands` placement (frontend + backend enum)
+  alongside existing `daily-offers` in Admin > Offers & Placement. Defaults
+  (6 brands, 8 daily categories) are seeded into the admin list when none
+  saved yet, so admin can fix/edit/add/remove them; product picker auto-fill
+  still applies. Admin may keep **3-10 offers per placement** as they wish
+  (max 10 enforced in admin UI + backend, counts shown per placement).
+- **Auto-slide:** Top Tech Brands and Daily Offers slide every **2 seconds**,
+  pause on hover/focus/touch, respect reduced-motion; visible 3/2/1 brand
+  cards and 6/4/3/2 daily cards by width, navy dots. Hero remains 3-second
+  slide with hover pause.
+- **Manual discount only:** "Up to % off" in both sections comes solely from
+  admin-set `discountPct` (defaults 0 = nothing shown); no computed/auto
+  discount from product old prices.
+- **Navy theme:** navy-tint brand cards, navy borders/shadows/dots/text on
+  light background, readable contrast.
+
 ## Changelog — 2026-12-31 navy base + footer contrast + exact-model images + PSU fix
 - **ONE navy base** `#0a1253` (sampled deep navy, harmonised with logo blue;
   logo unchanged): all shades derived from navy — pale navy tint section

@@ -10,7 +10,12 @@ export default function OffersAdmin({products}){
   const [form,setForm]=useState(blank);
   const [note,setNote]=useState('');
   useEffect(()=>{ fetchOffers(api).then(({offers:o,source})=>{
-    setOffers(o); setNote(source==='backend'?'Loaded from backend.':'Backend offline — showing local/demo offers (saved in this browser).'); }); },[]);
+    // Seed editable defaults for Top Tech Brands / Daily Offers if admin
+    // has not saved any yet, so those home sections can be fixed here.
+    const seeded=[...o];
+    for(const pl of ['top-brands','daily-offers'])
+      if(!seeded.some(x=>x.placement===pl)) seeded.push(...DEFAULT_OFFERS.filter(x=>x.placement===pl));
+    setOffers(seeded); setNote(source==='backend'?'Loaded from backend.':'Backend offline — showing local/demo offers (saved in this browser).'); }); },[]);
   const save=async(next,msg)=>{
     setOffers(next);
     const r=await persistOffers(api,next);
@@ -30,6 +35,10 @@ export default function OffersAdmin({products}){
     setNote(`Auto-filled from ${p._source==='db'?'database':'catalog (fallback)'} product: ${p.name} — ${fmt(p.price)}. Discount stays blank unless you set it manually.`);
   };
   const submit=e=>{ e.preventDefault();
+    // Admin may keep 3-10 offers per placement, as they wish.
+    if(!form.id && offers.filter(o=>o.placement===form.placement).length>=10){
+      setNote('This placement already has 10 offers (max). Remove one first — keep 3-10 per placement.');
+      return; }
     const item={...form,id:form.id||('o'+Date.now())};
     const next=form.id?offers.map(o=>o.id===form.id?item:o):[...offers,item];
     setForm(blank); save(next,form.id?'Offer updated.':'Offer added.'); };
@@ -37,8 +46,11 @@ export default function OffersAdmin({products}){
     <input value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})} {...props}/></label>;
   return <div className="panel offers-admin">
     <h3>🎯 Offers & Placement</h3>
+    <p className="muted">{PLACEMENTS.map(([v,l])=>`${l}: ${offers.filter(o=>o.placement===v).length}/10`).join(' • ')}</p>
     <p className="muted">Choose where each offer/product appears: hero slide, top deals,
-      daily offers, featured, or category banner. Hero slides auto-change every 3 seconds.</p>
+      Top Tech Brands, daily offers, featured, or category banner. Hero slides change
+      every 3 seconds; Top Tech Brands and Daily Offers slide every 2 seconds and
+      pause on hover; hero slides every 3 seconds and pause on hover. Keep 3-10 offers per placement, as you wish. Discount % is manual only — blank means no “Up to % off”.</p>
     {note&&<p className="notice" role="status">{note}</p>}
     <div className="offers-list">
       {offers.map(o=><div key={o.id} className="offer-row">
